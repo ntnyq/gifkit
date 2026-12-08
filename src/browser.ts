@@ -1,0 +1,5 @@
+export { readGifImage } from './adapters/readGifImage'
+export type { GifImagePixels } from './adapters/readGifImage'
+export type { GifSize } from './types/gif'
+export { encodeGifImages } from './adapters/encodeGifImages'
+export type { GifImageFrame } from './adapters/encodeGifImages'

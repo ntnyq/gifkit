@@ -1,0 +1,123 @@
+/* oxlint-disable eslint/no-await-in-loop -- Finish each FFmpeg check before decoding the next output. */
+
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'vitest'
+import { readGifInfo } from '../src/decode'
+import { compareRgba, gifInput, readRgba } from '../tests/upstream/ffmpeg'
+import { encodeSample } from './encode-sample'
+import type { EncodeSample, Library } from './encode-sample'
+
+const baselineDir = process.env['GIFKIT_BENCH_BASELINES']
+const sample = process.env['GIFKIT_BENCH_RGBA']
+const libraries: Library[] = ['gifkit', 'gifenc', 'modern-gif']
+const program = fileURLToPath(new URL('./encode-sample.ts', import.meta.url))
+
+async function measureQuality(
+  output: string,
+  { file, width, height }: EncodeSample,
+) {
+  const rawInput = [
+    '-f',
+    'rawvideo',
+    '-pixel_format',
+    'rgba',
+    '-video_size',
+    `${width}x${height}`,
+  ]
+  const source = readRgba(file, width, height, rawInput)
+  let error = 0
+  let opaquePixels = 0
+  let frames = 0
+  try {
+    for await (const pixels of readRgba(output, width, height, gifInput)) {
+      const reference = await source.next()
+      assert.ok(!reference.done)
+      const difference = compareRgba(reference.value, pixels)
+      assert.equal(difference.alphaMismatches, 0)
+      error += difference.squaredError
+      opaquePixels += difference.opaque
+      frames++
+    }
+    assert.equal((await source.next()).done, true)
+  } finally {
+    await source.return()
+  }
+
+  const bytes = await readFile(output)
+  const info = readGifInfo(bytes)
+  assert.equal(info.frames.length, frames)
+  assert.equal(info.loop, 0)
+  assert.deepEqual([info.width, info.height], [width, height])
+  for (const frame of info.frames) {
+    assert.equal(frame.delayMs, 80)
+  }
+  const psnr = 10 * Math.log10((255 ** 2 * opaquePixels * 3) / error)
+  return { bytes: bytes.length, psnr: psnr.toFixed(2) }
+}
+
+for (const workers of [0, 1] as const) {
+  const testName =
+    workers === 0 ? 'Encode on the main thread' : 'Encode with one worker'
+  test.skipIf(!baselineDir && !sample)(
+    testName,
+    { timeout: 0 },
+    async ({ bench }) => {
+      const width = Number(process.env['GIFKIT_BENCH_WIDTH'])
+      const height = Number(process.env['GIFKIT_BENCH_HEIGHT'])
+      const iterations = Number(process.env['GIFKIT_BENCH_RUNS'] ?? '3')
+      assert.ok(
+        baselineDir &&
+          sample &&
+          [width, height, iterations].every(
+            value => Number.isSafeInteger(value) && value > 0,
+          ),
+        'Set GIFKIT_BENCH_BASELINES, GIFKIT_BENCH_RGBA, GIFKIT_BENCH_WIDTH, and GIFKIT_BENCH_HEIGHT. GIFKIT_BENCH_RUNS must be a positive integer.',
+      )
+
+      const samples = libraries.map(library => ({
+        library,
+        file: resolve(sample),
+        width,
+        height,
+        workers,
+        baselinePath: resolve(baselineDir),
+      }))
+      const encoders = samples.map(config =>
+        bench(config.library, async () => {
+          await encodeSample(config)
+        }),
+      )
+      await bench.compare(...encoders, { iterations, time: 0, warmup: false })
+
+      const scratch = await mkdtemp(join(tmpdir(), 'gifkit-bench-'))
+      try {
+        const results = []
+        for (const config of samples) {
+          const output = join(scratch, `${config.library}.gif`)
+          // Peak RSS belongs to the process, so each encoder gets a fresh process.
+          const peakMiB = Number(
+            execFileSync(
+              process.execPath,
+              [program, output, JSON.stringify(config)],
+              { encoding: 'utf8' },
+            ),
+          )
+          results.push({
+            library: config.library,
+            peakMiB: Number(peakMiB.toFixed(1)),
+            ...(await measureQuality(output, config)),
+          })
+        }
+        console.log(testName)
+        console.table(results)
+      } finally {
+        await rm(scratch, { recursive: true, force: true })
+      }
+    },
+  )
+}

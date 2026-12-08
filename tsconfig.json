@@ -1,0 +1,17 @@
+{
+  "extends": "@ntnyq/tsconfig/strict.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "ES2023", "ES2024.Promise"],
+    "module": "ESNext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@ntnyq/gifkit": ["./src/index.ts"],
+      "@ntnyq/gifkit/*": ["./src/*.ts", "./src/*/index.ts"]
+    },
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  }
+}

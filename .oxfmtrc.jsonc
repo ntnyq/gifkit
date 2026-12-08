@@ -1,0 +1,71 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "arrowParens": "avoid",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "embeddedLanguageFormatting": "auto",
+  "endOfLine": "lf",
+  "sortPackageJson": {
+    "sortScripts": true,
+  },
+  "sortImports": {
+    "newlinesBetween": false,
+  },
+  "htmlWhitespaceSensitivity": "css",
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "**/*.min.*",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/fixtures/**",
+    "**/__snapshots__/**",
+  ],
+  "insertFinalNewline": true,
+  "jsxSingleQuote": true,
+  "objectWrap": "preserve",
+  "overrides": [
+    {
+      "files": [
+        "**/types.ts",
+        "**/types/*.ts",
+        "**/constants.ts",
+        "**/constants/*.ts",
+      ],
+      "options": {
+        "jsdoc": {
+          "commentLineStrategy": "multiline",
+        },
+      },
+    },
+    {
+      "files": ["**/utils.ts", "**/utils/*.ts"],
+      "options": {
+        // Oxfmt can insert a semicolon before an @example code fence.
+        // https://github.com/oxc-project/oxc/issues/21549
+        "jsdoc": false,
+      },
+    },
+    {
+      "files": ["**/*.{css,scss}"],
+      "options": {
+        "singleQuote": false,
+      },
+    },
+    {
+      "files": ["**/*.html"],
+      "options": {
+        "singleAttributePerLine": false,
+      },
+    },
+  ],
+  "printWidth": 80,
+  "proseWrap": "preserve",
+  "quoteProps": "as-needed",
+  "semi": false,
+  "singleAttributePerLine": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "useTabs": false,
+  "vueIndentScriptAndStyle": false,
+}
