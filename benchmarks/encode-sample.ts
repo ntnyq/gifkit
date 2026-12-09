@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { Worker, parentPort, workerData } from 'node:worker_threads'
 import type { MessagePort } from 'node:worker_threads'
 
-export type Library = 'gifkit' | 'gifenc' | 'modern-gif'
+export type Library = 'gifkit' | 'gifkit-delta' | 'gifenc' | 'modern-gif'
 
 export interface EncodeSample {
   library: Library
@@ -145,12 +145,18 @@ function callWorker(
 export async function encodeSample(config: EncodeSample) {
   const { library, width, height, workers } = config
   const frames = rgbaFrames(config)
-  if (library === 'gifkit') {
+  if (library === 'gifkit' || library === 'gifkit-delta') {
+    const options = {
+      width,
+      height,
+      loop: 0,
+      frameOptimization: library === 'gifkit-delta' ? 'opaque-delta' : 'none',
+    } satisfies import('../src/index').GifEncoderOptions
     if (workers === 0) {
       const {
         GifEncoder,
       }: typeof import('../src/index') = require('@ntnyq/gifkit')
-      const gif = new GifEncoder({ width, height, loop: 0 })
+      const gif = new GifEncoder(options)
       for (const frame of frames) {
         gif.addFrame(frame.pixels, frame)
       }
@@ -161,9 +167,7 @@ export async function encodeSample(config: EncodeSample) {
       encodeGifInWorker,
     }: typeof import('../src/worker/node') = require('@ntnyq/gifkit/worker/node')
     return encodeGifInWorker(frames, {
-      width,
-      height,
-      loop: 0,
+      ...options,
       workerCount: workers,
       inputOwnership: 'transfer',
       createWorker: () =>
@@ -193,7 +197,7 @@ export async function encodeSample(config: EncodeSample) {
 }
 
 function serveSample(port: MessagePort, config: EncodeSample) {
-  if (config.library === 'gifkit') {
+  if (config.library === 'gifkit' || config.library === 'gifkit-delta') {
     const {
       serveGifWorker,
     }: typeof import('../src/worker/node') = require('@ntnyq/gifkit/worker/node')

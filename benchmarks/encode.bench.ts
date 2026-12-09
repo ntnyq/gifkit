@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
-import { readGifInfo } from '../src/decode'
+import { openGif } from '../src/core/decode/readGifInfo'
+import type { GifLoop } from '../src/types/gif'
 import { compareRgba, gifInput, readRgba } from '../tests/upstream/ffmpeg'
 import { encodeSample } from './encode-sample'
 import type { EncodeSample, Library } from './encode-sample'
@@ -15,6 +16,9 @@ import type { EncodeSample, Library } from './encode-sample'
 const baselineDir = process.env['GIFKIT_BENCH_BASELINES']
 const sample = process.env['GIFKIT_BENCH_RGBA']
 const libraries: Library[] = ['gifkit', 'gifenc', 'modern-gif']
+if (process.env['GIFKIT_BENCH_OPAQUE_DELTA'] === '1') {
+  libraries.push('gifkit-delta')
+}
 const program = fileURLToPath(new URL('./encode-sample.ts', import.meta.url))
 
 async function measureQuality(
@@ -48,16 +52,51 @@ async function measureQuality(
     await source.return()
   }
 
-  const bytes = await readFile(output)
-  const info = readGifInfo(bytes)
-  assert.equal(info.frames.length, frames)
-  assert.equal(info.loop, 0)
-  assert.deepEqual([info.width, info.height], [width, height])
-  for (const frame of info.frames) {
-    assert.equal(frame.delayMs, 80)
+  const { screen, data, blocks } = openGif(
+    await readFile(output),
+    undefined,
+    true,
+  )
+  assert.deepEqual([screen.width, screen.height], [width, height])
+  const globalColors = screen.globalPalette?.colors
+  let paletteBytes = globalColors?.length ?? 0
+  let lzwBytes = 0
+  let imagePixels = 0
+  let imageCount = 0
+  let loop: GifLoop = 'once'
+  for (const block of blocks) {
+    if (block.kind === 'extension') {
+      loop = block.loop ?? loop
+      continue
+    }
+
+    assert.equal(block.info.delayMs, 80)
+    imageCount++
+    imagePixels += block.info.rect.width * block.info.rect.height
+    if (block.colors !== globalColors) {
+      paletteBytes += block.colors.length
+    }
+
+    // Count compressed payload only. Sub-block length bytes and terminators are framing overhead.
+    let offset = block.dataOffset
+    for (let length = data[offset++]!; length !== 0; length = data[offset++]!) {
+      lzwBytes += length
+      offset += length
+    }
   }
+  assert.equal(imageCount, frames)
+  assert.equal(loop, 0)
+
   const psnr = 10 * Math.log10((255 ** 2 * opaquePixels * 3) / error)
-  return { bytes: bytes.length, psnr: psnr.toFixed(2) }
+  return {
+    bytes: data.length,
+    paletteBytes,
+    lzwBytes,
+    canvasPct: Number(
+      ((100 * imagePixels) / (frames * width * height)).toFixed(2),
+    ),
+    psnr: psnr.toFixed(2),
+  }
 }
 
 for (const workers of [0, 1] as const) {
