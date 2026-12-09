@@ -156,28 +156,36 @@ function connect(
 }
 
 /**
- * Copies frame data backed by shared or non-transferable storage before submitting it
- * @param frame - Incoming indexed or RGBA frame
+ * Prepares a byte view for worker messaging without cloning an unrelated backing range
+ * @param bytes - Selected input bytes
+ * @param transferInput - Whether the caller allows detaching the backing buffer
  * @param canTransfer - Adapter check for backing buffers marked non-transferable
- * @returns The original frame when transferable, or a frame with copied pixel or index data
+ * @returns The input view and its transfer list, using an owned copy when needed
  */
-function prepareFrame(
-  frame: GifFrame,
+function prepareInput<Bytes extends Uint8Array | Uint8ClampedArray>(
+  bytes: Bytes,
+  transferInput: boolean,
   canTransfer: (buffer: ArrayBuffer) => boolean,
-): GifFrame {
-  if ('pixels' in frame) {
-    const { pixels } = frame
+): { bytes: Bytes | GifBytes; transfer: ArrayBuffer[] } {
+  const { buffer, byteOffset, byteLength } = bytes
 
-    return pixels.buffer instanceof ArrayBuffer && canTransfer(pixels.buffer)
-      ? frame
-      : { ...frame, pixels: new Uint8Array(pixels) }
+  if (buffer instanceof ArrayBuffer) {
+    if (transferInput && canTransfer(buffer)) {
+      return { bytes, transfer: [buffer] }
+    }
+
+    if (
+      !transferInput &&
+      byteOffset === 0 &&
+      byteLength === buffer.byteLength
+    ) {
+      return { bytes, transfer: [] }
+    }
   }
 
-  const { indices } = frame
+  const copy = new Uint8Array(bytes)
 
-  return indices.buffer instanceof ArrayBuffer && canTransfer(indices.buffer)
-    ? frame
-    : { ...frame, indices: new Uint8Array(indices) }
+  return { bytes: copy, transfer: [copy.buffer] }
 }
 
 /**
@@ -200,6 +208,26 @@ export function createWorkerJobs<Handle>(
   open: (handle: Handle) => WorkerConnection,
   canTransfer: (buffer: ArrayBuffer) => boolean = () => true,
 ) {
+  function prepareFrame(frame: GifFrame, transferInput: boolean) {
+    if ('pixels' in frame) {
+      const { bytes, transfer } = prepareInput(
+        frame.pixels,
+        transferInput,
+        canTransfer,
+      )
+
+      return { frame: { ...frame, pixels: bytes }, transfer }
+    }
+
+    const { bytes, transfer } = prepareInput(
+      frame.indices,
+      transferInput,
+      canTransfer,
+    )
+
+    return { frame: { ...frame, indices: bytes }, transfer }
+  }
+
   function writeGifJob(
     frames: GifFrameSource,
     options: GifWorkerEncodeOptions<Handle>,
@@ -240,6 +268,7 @@ export function createWorkerJobs<Handle>(
         collected.push(chunk)
       })
     const workers: ReturnType<typeof connect>[] = []
+    const idleWorkers: ReturnType<typeof connect>[] = []
     const queue: {
       worker: ReturnType<typeof connect>
       reply: Promise<WorkerReply>
@@ -255,6 +284,8 @@ export function createWorkerJobs<Handle>(
     const jobSignal = controller.signal
     let completedFrames = 0
     let done = false
+    let headerWritten = output === 'gif'
+    let pendingInput: Promise<void> | undefined
 
     function failJob(error: unknown): void {
       controller.abort(error)
@@ -264,19 +295,8 @@ export function createWorkerJobs<Handle>(
       failJob(signal?.reason)
     }
 
-    async function startFrame(
-      worker?: ReturnType<typeof connect>,
-    ): Promise<void> {
-      const next = await abortable(jobSignal, () => input.next())
-
-      jobSignal.throwIfAborted()
-
-      if (next.done) {
-        done = true
-
-        return
-      }
-
+    function startFrame(inputFrame: GifFrame): void {
+      let worker = idleWorkers.pop()
       const isNewWorker = !worker
 
       if (!worker) {
@@ -284,16 +304,13 @@ export function createWorkerJobs<Handle>(
         workers.push(worker)
       }
 
-      const inputFrame = prepareFrame(next.value, canTransfer)
+      const { frame, transfer } = prepareFrame(inputFrame, transferInput)
+
       // Independent workers need delays rounded in playback order on the calling thread.
-      const frame = parallel
-        ? { ...inputFrame, delayMs: nextDelay(inputFrame.delayMs) * 10 }
-        : inputFrame
-      const pixels = 'pixels' in frame ? frame.pixels : frame.indices
-      const transfer =
-        transferInput && pixels.buffer instanceof ArrayBuffer
-          ? [pixels.buffer]
-          : []
+      if (parallel) {
+        frame.delayMs = nextDelay(frame.delayMs) * 10
+      }
+
       const reply = worker.request(
         {
           type: 'frame',
@@ -309,6 +326,20 @@ export function createWorkerJobs<Handle>(
       queue.push({ worker, reply })
     }
 
+    async function readNextFrame(): Promise<void> {
+      const next = await abortable(jobSignal, () => input.next())
+
+      jobSignal.throwIfAborted()
+
+      if (next.done) {
+        done = true
+      } else {
+        startFrame(next.value)
+      }
+
+      pendingInput = undefined
+    }
+
     try {
       signal?.addEventListener('abort', abortJob, { once: true })
 
@@ -316,22 +347,38 @@ export function createWorkerJobs<Handle>(
         abortJob()
       }
 
-      while (!done && queue.length < limit) {
-        await startFrame()
-      }
+      while (true) {
+        if (!done && !pendingInput && queue.length < limit) {
+          pendingInput = readNextFrame()
+          void pendingInput.catch(failJob)
+        }
 
-      if (queue.length === 0) {
-        throw new RangeError('A GIF must contain at least one frame')
-      }
+        const head = queue[0]
 
-      if (output !== 'gif') {
-        await abortable(jobSignal, () => sink(header))
-      }
+        if (!head) {
+          if (done) {
+            break
+          }
 
-      // Process replies in submission order even when later workers finish first.
-      while (queue.length > 0) {
-        const { worker, reply } = queue.shift()!
-        let response = await reply
+          await pendingInput
+          continue
+        }
+
+        if (!headerWritten) {
+          await abortable(jobSignal, () => sink(header))
+          headerWritten = true
+        }
+
+        // Keep the head in the queue until the sink accepts it. A pending source
+        // read can fill one available slot while ordered output continues.
+        const { worker, reply } = head
+        let response = pendingInput
+          ? await Promise.race([reply, pendingInput])
+          : await reply
+
+        if (!response) {
+          continue
+        }
 
         while (response.type === 'chunk') {
           const { bytes } = response
@@ -350,16 +397,18 @@ export function createWorkerJobs<Handle>(
         }
 
         jobSignal.throwIfAborted()
+        queue.shift()
+        idleWorkers.push(worker)
         completedFrames++
         onProgress?.(
           totalFrames === undefined
             ? { completedFrames }
             : { completedFrames, totalFrames },
         )
+      }
 
-        if (!done) {
-          await startFrame(worker)
-        }
+      if (completedFrames === 0) {
+        throw new RangeError('A GIF must contain at least one frame')
       }
 
       if (output === 'gif') {
@@ -377,6 +426,9 @@ export function createWorkerJobs<Handle>(
       if (!writeChunk) {
         return joinBytes(collected)
       }
+    } catch (error) {
+      failJob(error)
+      throw error
     } finally {
       signal?.removeEventListener('abort', abortJob)
 
@@ -429,15 +481,11 @@ export function createWorkerJobs<Handle>(
     const worker = connect(open(createWorker()), signal)
 
     try {
-      const view = byteView(source)
-      const bytes =
-        view.buffer instanceof ArrayBuffer && canTransfer(view.buffer)
-          ? view
-          : new Uint8Array(view)
-      const transfer =
-        inputOwnership === 'transfer' && bytes.buffer instanceof ArrayBuffer
-          ? [bytes.buffer]
-          : []
+      const { bytes, transfer } = prepareInput(
+        byteView(source),
+        inputOwnership === 'transfer',
+        canTransfer,
+      )
       const ready = await worker.request(
         {
           type: 'start-decode',

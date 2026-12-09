@@ -207,3 +207,37 @@ it('applies resource limits and supports lazy patch ranges', () => {
     ...decodeGifFrames(bytes, { startFrame: 1, endFrameExclusive: 1 }),
   ]).toEqual([])
 })
+
+it('budgets retained extension payloads and blocks independently of image data', () => {
+  const gif = encodeGif([{ pixels: Uint8Array.from(red), delayMs: 20 }], {
+    width: 1,
+    height: 1,
+  })
+  const bytes = joinBytes([
+    gif.subarray(0, -1),
+    Uint8Array.of(0x21, 0xfe, 2, 65, 66, 1, 67, 0),
+    Uint8Array.of(0x21, 0xfe, 0),
+    gif.subarray(-1),
+  ])
+
+  expect(
+    readGifInfo(bytes, {
+      maxExtensionBytes: 7,
+      maxExtensionBlocks: 6,
+    }).extensions.map(({ blocks }) => blocks.length),
+  ).toEqual([1, 2, 0])
+  expect(() => readGifInfo(bytes, { maxExtensionBytes: 6 })).toThrow(
+    /maxExtensionBytes/,
+  )
+  expect(() => readGifInfo(bytes, { maxExtensionBlocks: 5 })).toThrow(
+    /maxExtensionBlocks/,
+  )
+  expect(() => readGifInfo(bytes, { maxExtensionBytes: 3 })).toThrow(
+    /maxExtensionBytes/,
+  )
+  expect(
+    decodeGifFrame(bytes, 0, {
+      limits: { maxExtensionBytes: 0, maxExtensionBlocks: 0 },
+    }),
+  ).toMatchObject({ delayMs: 20, pixels: Uint8ClampedArray.from(red) })
+})

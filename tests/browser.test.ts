@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { afterEach, expect, it, vi } from 'vitest'
 import { encodeGifImages, readGifImage } from '../src/browser'
 import { decodeGifFrames } from '../src/decode'
@@ -94,6 +95,20 @@ it('closes an async frame source and stops reading images after a decode failure
   expect(pulled).toBe(2)
   expect(closed).toBe(true)
 })
+
+it.each(['ArrayBuffer', 'SharedArrayBuffer'])(
+  'encodes raw %s pixels from another realm',
+  async constructor => {
+    const data = runInNewContext(`new ${constructor}(4)`) as ArrayBufferLike
+
+    new Uint8Array(data).set([255, 0, 0, 255])
+    const bytes = await encodeGifImages([{ data }], { width: 1, height: 1 })
+
+    expect([...decodeGifFrames(bytes)][0]?.pixels).toEqual(
+      Uint8ClampedArray.of(255, 0, 0, 255),
+    )
+  },
+)
 
 it.each([
   { resize: undefined, width: 3, height: 2 },

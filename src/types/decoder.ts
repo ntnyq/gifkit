@@ -29,6 +29,19 @@ export interface GifDecodeLimits {
    * @default Infinity
    */
   maxDecodedPixels?: number
+  /**
+   * Maximum total bytes in extension payloads retained by `readGifInfo()`
+   *
+   * @default Infinity
+   */
+  maxExtensionBytes?: number
+  /**
+   * Maximum combined number of extensions and their payload blocks retained by
+   * `readGifInfo()`. An extension with no payload still counts once.
+   *
+   * @default Infinity
+   */
+  maxExtensionBlocks?: number
 }
 
 /**

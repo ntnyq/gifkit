@@ -11,6 +11,23 @@ export interface GifImagePixels extends GifSize {
   pixels: Uint8ClampedArray<ArrayBuffer>
 }
 
+function isBlob(source: CanvasImageSource | Blob | URL): source is Blob {
+  if (source instanceof Blob) {
+    return true
+  }
+
+  const tag = Object.prototype.toString.call(source)
+
+  return tag === '[object Blob]' || tag === '[object File]'
+}
+
+function isUrl(source: CanvasImageSource | URL): source is URL {
+  return (
+    source instanceof URL ||
+    Object.prototype.toString.call(source) === '[object URL]'
+  )
+}
+
 /**
  * Reads the intrinsic pixel dimensions of an already loaded canvas image source
  * @param source - Image, canvas, video or another drawable source
@@ -50,7 +67,9 @@ function imageSize(source: CanvasImageSource): GifSize {
 async function loadImage(
   source: Blob | string | URL,
 ): Promise<{ source: CanvasImageSource; close?: () => void }> {
-  if (typeof Image === 'function' && !(source instanceof Blob)) {
+  const inputIsBlob = typeof source !== 'string' && isBlob(source)
+
+  if (typeof Image === 'function' && !inputIsBlob) {
     const image = new Image()
 
     image.crossOrigin = 'anonymous'
@@ -60,18 +79,17 @@ async function loadImage(
     return { source: image }
   }
 
-  const blob =
-    source instanceof Blob
-      ? source
-      : await fetch(source).then(response => {
-          if (!response.ok) {
-            throw new Error(
-              `Could not load GIF image source: HTTP ${response.status}`,
-            )
-          }
+  const blob = inputIsBlob
+    ? source
+    : await fetch(source).then(response => {
+        if (!response.ok) {
+          throw new Error(
+            `Could not load GIF image source: HTTP ${response.status}`,
+          )
+        }
 
-          return response.blob()
-        })
+        return response.blob()
+      })
 
   if (typeof createImageBitmap === 'function') {
     const bitmap = await createImageBitmap(blob)
@@ -114,9 +132,7 @@ export async function readGifImage(
   resize?: GifSize,
 ): Promise<GifImagePixels> {
   const image =
-    typeof source === 'string' ||
-    source instanceof URL ||
-    source instanceof Blob
+    typeof source === 'string' || isBlob(source) || isUrl(source)
       ? await loadImage(source)
       : { source }
 

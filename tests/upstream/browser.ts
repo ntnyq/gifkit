@@ -276,6 +276,43 @@ async function benchmarkFixture() {
   }
 }
 
+async function checkCrossRealmImages() {
+  const iframe = document.createElement('iframe')
+
+  document.body.append(iframe)
+
+  try {
+    const realm = iframe.contentDocument?.defaultView
+
+    check(realm, 'Could not open an iframe image source')
+    const url = new realm.URL('/007-transparent.png', location.href)
+    const blob = await (await fetch(url.href)).blob()
+    const size = { width: 2, height: 2 }
+    const sources = [
+      [new URL(url.href), url],
+      [blob, new realm.Blob([blob], { type: blob.type })],
+      [
+        new File([blob], 'image.png', { type: blob.type }),
+        new realm.File([blob], 'image.png', { type: blob.type }),
+      ],
+    ] as const
+
+    for (const [local, foreign] of sources) {
+      const [reference, image] = await Promise.all([
+        readGifImage(local, size),
+        readGifImage(foreign, size),
+      ])
+
+      check(
+        image.pixels.every((value, index) => value === reference.pixels[index]),
+        'Iframe image pixels differ',
+      )
+    }
+  } finally {
+    iframe.remove()
+  }
+}
+
 const output = document.querySelector('output')
 
 check(output, 'Could not find the verification output')
@@ -284,6 +321,7 @@ try {
   const canvas = await checkCanvas()
 
   await checkBrowserImages()
+  await checkCrossRealmImages()
   const bench = await benchmarkFixture()
 
   output.textContent = JSON.stringify({ canvas, bench })

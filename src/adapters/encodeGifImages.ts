@@ -16,12 +16,19 @@ export interface GifImageFrame extends GifFrameOptions {
 }
 
 function isByteSource(data: GifImageFrame['data']): data is GifByteSource {
-  return (
+  if (
     ArrayBuffer.isView(data) ||
     data instanceof ArrayBuffer ||
     (typeof SharedArrayBuffer === 'function' &&
       data instanceof SharedArrayBuffer)
-  )
+  ) {
+    return true
+  }
+
+  // Buffer constructors differ between windows, while their tags are the same.
+  const tag = Object.prototype.toString.call(data)
+
+  return tag === '[object ArrayBuffer]' || tag === '[object SharedArrayBuffer]'
 }
 
 /**

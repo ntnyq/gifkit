@@ -1,5 +1,6 @@
 import { setImmediate } from 'node:timers/promises'
 import { expect, it, vi } from 'vitest'
+import type { WorkerRequest } from '../../src/core/worker/protocol'
 import { decodeGifFrame, decodeGifFrames } from '../../src/decode'
 import { encodeGif } from '../../src/index'
 import type { GifBytes } from '../../src/index'
@@ -61,6 +62,152 @@ it('writes ordered chunks from a Web Worker', async () => {
     new Uint8ClampedArray(pixels),
   )
   expect(terminate).toHaveBeenCalledTimes(1)
+})
+
+it.each([1, 2])(
+  'writes %i ready frames while the parallel source is paused',
+  async readyFrames => {
+    const workers = Array.from({ length: 2 }, createWebWorkerPair)
+    const handles = workers.map(({ worker }) => worker).values()
+    const waiting = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const repliesReady = Promise.withResolvers<void>()
+    const controller = new AbortController()
+    const chunks: GifBytes[] = []
+    let replies = 0
+
+    for (const { scope, worker } of workers) {
+      serveGifWorker(scope)
+      worker.addEventListener('message', () => {
+        if (++replies === readyFrames) {
+          repliesReady.resolve()
+        }
+      })
+    }
+
+    async function* frames() {
+      const sequence = [20, 40, 60].map(red => ({
+        pixels: Uint8Array.of(red, 0, 0, 255),
+        delayMs: 16,
+      }))
+
+      yield* sequence.slice(0, readyFrames)
+      waiting.resolve()
+      await resume.promise
+      yield* sequence.slice(readyFrames)
+    }
+
+    const job = writeGifInWorker(
+      frames(),
+      {
+        ...size,
+        workerCount: 2,
+        createWorker: () => handles.next().value!,
+        signal: controller.signal,
+        onProgress({ completedFrames }) {
+          if (completedFrames === readyFrames) {
+            resume.resolve()
+          }
+        },
+      },
+      chunk => {
+        chunks.push(chunk)
+      },
+    )
+    const settled = job.catch((error: unknown) => error)
+
+    try {
+      await Promise.all([waiting.promise, repliesReady.promise])
+      expect(
+        await Promise.race([
+          resume.promise.then(() => true),
+          setImmediate(false),
+        ]),
+      ).toBe(true)
+      await job
+      expect(
+        [...decodeGifFrames(joinBytes(chunks))].map(frame => [
+          frame.pixels[0],
+          frame.delayMs,
+        ]),
+      ).toEqual([
+        [20, 20],
+        [40, 10],
+        [60, 20],
+      ])
+    } finally {
+      controller.abort()
+      resume.resolve()
+      await settled
+    }
+  },
+)
+
+it('copies only the selected RGBA, index, and GIF byte ranges by default', async () => {
+  const received: number[][] = []
+
+  function createWorker() {
+    const { scope, worker } = createWebWorkerPair()
+
+    scope.addEventListener(
+      'message',
+      ({ data }: MessageEvent<WorkerRequest>) => {
+        const view =
+          data.type === 'start-decode'
+            ? data.bytes
+            : data.type === 'frame'
+              ? 'pixels' in data.frame
+                ? data.frame.pixels
+                : data.frame.indices
+              : undefined
+
+        if (view) {
+          received.push([
+            view.byteOffset,
+            view.byteLength,
+            view.buffer.byteLength,
+          ])
+        }
+      },
+    )
+    serveGifWorker(scope)
+
+    return worker
+  }
+
+  const pixels = Uint8ClampedArray.of(99, 255, 0, 0, 255, 99).subarray(1, 5)
+  const indices = Uint8Array.of(99, 0).subarray(1)
+  const bytes = await encodeGifInWorker(
+    [{ pixels }, { indices, palette: { colors: Uint8Array.of(0, 0, 255) } }],
+    { ...size, createWorker },
+  )
+  const padded = new Uint8Array(bytes.length + 16)
+
+  padded.set(bytes, 5)
+  const decoded = decodeGifFramesInWorker(
+    new DataView(padded.buffer, 5, bytes.length),
+    { createWorker },
+  )
+  const decodedPixels: number[][] = []
+
+  for await (const frame of decoded) {
+    decodedPixels.push([...frame.pixels])
+  }
+
+  expect(decodedPixels).toEqual([
+    [255, 0, 0, 255],
+    [0, 0, 255, 255],
+  ])
+  expect(received).toEqual([
+    [0, 4, 4],
+    [0, 1, 1],
+    [0, bytes.length, bytes.length],
+  ])
+  expect([
+    pixels.buffer.byteLength,
+    indices.buffer.byteLength,
+    padded.byteLength,
+  ]).toEqual([6, 2, bytes.length + 16])
 })
 
 it('transfers decode input and terminates the Web Worker on early exit', async () => {

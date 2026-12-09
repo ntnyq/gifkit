@@ -106,14 +106,15 @@ class GifReader {
 
   /**
    * Consumes length-prefixed GIF sub-blocks up to their zero-length terminator
-   * @param retain - Whether to copy each payload rather than skip it
+   * @param charge - Checks the budget before retaining each payload. Omit to skip payloads.
    * @returns Owned payloads in file order, or an empty array when skipping
    */
-  subBlocks(retain: boolean): GifBytes[] {
+  subBlocks(charge?: (length: number) => void): GifBytes[] {
     const blocks: GifBytes[] = []
 
     for (let length = this.byte(); length !== 0; length = this.byte()) {
-      if (retain) {
+      if (charge) {
+        charge(length)
         blocks.push(new Uint8Array(this.read(length)))
       } else {
         this.offset += length
@@ -140,7 +141,7 @@ function ascii(bytes: Uint8Array): string {
 /**
  * Parses the logical screen and prepares a single-pass iterator over subsequent blocks
  * @param source - GIF bytes kept readable throughout iteration
- * @param limits - Optional resource limits for the screen and image blocks
+ * @param limits - Optional resource limits for the screen, images and retained extensions
  * @param retainExtensions - Whether to copy and yield extension payloads. Defaults to false.
  * @returns The screen, a view of the source and an iterator positioned at the first block
  *
@@ -205,9 +206,23 @@ export function openGif(
 
   function* blocks(): Generator<ParsedImage | ParsedExtension, void> {
     let index = 0
+    let extensionBytes = 0
+    let extensionBlocks = 0
     let control:
       | Pick<GifFrameInfo, 'delayMs' | 'disposal' | 'transparentIndex'>
       | undefined
+
+    function chargeExtensionBlock(length: number): void {
+      if (++extensionBlocks > (limits?.maxExtensionBlocks ?? Infinity)) {
+        throw new RangeError('GIF exceeds maxExtensionBlocks')
+      }
+
+      extensionBytes += length
+
+      if (extensionBytes > (limits?.maxExtensionBytes ?? Infinity)) {
+        throw new RangeError('GIF exceeds maxExtensionBytes')
+      }
+    }
 
     while (true) {
       const marker = reader.byte()
@@ -219,6 +234,10 @@ export function openGif(
       if (marker === 0x21) {
         const label = reader.byte()
         let payload: GifBytes[]
+
+        if (retainExtensions) {
+          chargeExtensionBlock(0)
+        }
 
         if (label === 0xf9) {
           // The graphic control extension has a fixed four-byte payload.
@@ -239,9 +258,15 @@ export function openGif(
             throw new Error('Invalid GIF graphic control terminator')
           }
 
+          if (retainExtensions) {
+            chargeExtensionBlock(block.length)
+          }
+
           payload = retainExtensions ? [new Uint8Array(block)] : []
         } else {
-          payload = reader.subBlocks(retainExtensions)
+          payload = reader.subBlocks(
+            retainExtensions ? chargeExtensionBlock : undefined,
+          )
 
           // Plain text is a rendering block, so it consumes a pending graphic control extension.
           if (label === 0x01) {
@@ -317,7 +342,7 @@ export function openGif(
       const dataOffset = reader.offset
 
       // Skip compressed image data here. The decoder can read it later at dataOffset.
-      reader.subBlocks(false)
+      reader.subBlocks()
       const info: GifFrameInfo = {
         index: index++,
         rect,
@@ -336,7 +361,7 @@ export function openGif(
 /**
  * Reads GIF screen, frame, loop and extension metadata without decompressing images
  * @param source - GIF buffer or a view of the GIF's byte range
- * @param limits - Optional limits on canvas area and the number of parsed images
+ * @param limits - Optional limits on canvas area, parsed images and retained extensions
  * @returns Metadata in file order, with owned copies of retained extension payloads
  *
  * @example

@@ -18,6 +18,8 @@ const bytes = await readFile('animation.gif')
 const { width, height, loop, frames, extensions } = readGifInfo(bytes, {
   maxCanvasPixels: 1920 * 1080,
   maxFrames: 500,
+  maxExtensionBytes: 64 * 1024,
+  maxExtensionBlocks: 4096,
 })
 console.log({
   width,
@@ -94,13 +96,15 @@ for (const patch of decodeGifFrames(bytes, {
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GifDecodeOptions`                                                       | Optional `mode: 'composited' \| 'patch'` and `limits: GifDecodeLimits`. Defaults to `'composited'`.                                                                                                                                                       |
 | `GifDecodeFramesOptions`                                                 | `GifDecodeOptions` plus optional zero-based integer bounds `startFrame` (default `0`) and `endFrameExclusive` (default end of file). The end must be at least the start.                                                                                  |
-| `GifDecodeLimits`                                                        | Optional `maxCanvasPixels`, `maxFrames`, and `maxDecodedPixels`. Each defaults to unlimited.                                                                                                                                                              |
+| `GifDecodeLimits`                                                        | Optional `maxCanvasPixels`, `maxFrames`, `maxDecodedPixels`, `maxExtensionBytes`, and `maxExtensionBlocks`. Each defaults to unlimited.                                                                                                                   |
 | `GifInfo`                                                                | Logical `width`, `height`, GIF `version` (`'87a'` or `'89a'`), `loop`, optional `globalPalette` and `backgroundIndex`, plus `frames: GifFrameInfo[]` and `extensions: GifExtension[]` in file order.                                                      |
 | `GifFrameInfo`                                                           | Zero-based `index`, image `rect`, `delayMs`, `disposal`, optional `transparentIndex`, and `interlaced`. Missing graphic control data defaults to zero delay and `'unspecified'` disposal.                                                                 |
 | `GifDecodedFrame`                                                        | `GifFrameInfo` plus `width`, `height`, and owned `pixels: Uint8ClampedArray<ArrayBuffer>` in row order. Dimensions describe the output canvas or patch. `rect` always describes the original image's placement. Transparent patch pixels have alpha zero. |
 | `GifExtension`                                                           | `label: number` is the extension label byte, `beforeFrame: number` counts preceding image blocks, and `blocks: GifBytes[]` holds the payloads in original sub-block order.                                                                                |
 | `GifBytes`, `GifDisposal`, `GifLoop`, `GifRect`, `GifSize`, `GifPalette` | Shared [GIF types](./encode.md#frame-and-byte-types) re-exported by the decoder.                                                                                                                                                                          |
 
-`maxCanvasPixels` checks the logical screen area. `maxFrames` counts image blocks visited, including earlier ones encountered when seeking a range. `maxDecodedPixels` counts the greater of the image rectangle area and the output area for each decompressed frame, including prerequisites for compositing. `readGifInfo()` only parses blocks, so it uses the canvas and frame limits.
+`maxCanvasPixels` checks the logical screen area. `maxFrames` counts image blocks visited, including earlier ones encountered when seeking a range. `maxDecodedPixels` counts the greater of the image rectangle area and the output area for each decompressed frame, including prerequisites for compositing.
+
+`readGifInfo()` checks the canvas, frame, and extension limits. `maxExtensionBytes` counts the total payload bytes. `maxExtensionBlocks` counts each extension and each payload block, including the graphic control payload. An empty extension counts once. The frame decoders skip retaining extensions.
 
 [API index](./README.md) · [Decode in a worker](./worker.md#decodegifframesinworker)
