@@ -1,8 +1,9 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Worker } from 'node:worker_threads'
+import { markAsUntransferable, Worker } from 'node:worker_threads'
 import { build } from 'tsdown'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { decodeGifFrames, readGifInfo } from '../../src/decode'
@@ -180,6 +181,59 @@ it('transfers offset buffers and keeps the job on one worker for opaque delta', 
   await Promise.all(exits)
 })
 
+it.each(['shared', 'marked as untransferable'] as const)(
+  'copies %s RGBA, indices and GIF bytes in transfer mode',
+  async storage => {
+    const handles = trackWorkers()
+
+    function allocate(length: number) {
+      if (storage === 'shared') {
+        return new SharedArrayBuffer(length)
+      }
+
+      const buffer = new ArrayBuffer(length)
+
+      markAsUntransferable(buffer)
+
+      return buffer
+    }
+
+    const frameBytes = new Uint8Array(allocate(7))
+    const original = Uint8Array.of(99, 255, 0, 0, 255, 1, 99)
+    const palette = { colors: Uint8Array.of(255, 0, 0, 0, 0, 255) }
+    const options = { ...handles, inputOwnership: 'transfer' } as const
+
+    frameBytes.set(original)
+    const bytes = await encodeGifInWorker(
+      [
+        { pixels: frameBytes.subarray(1, 5) },
+        { indices: frameBytes.subarray(5, 6), palette },
+      ],
+      { ...options, width: 1, height: 1, workerCount: 2 },
+    )
+    const gifBytes = new Uint8Array(allocate(bytes.length + 2))
+
+    gifBytes.set(bytes, 1)
+    const decoded: Uint8ClampedArray[] = []
+
+    for await (const frame of decodeGifFramesInWorker(
+      new DataView(gifBytes.buffer, 1, bytes.length),
+      options,
+    )) {
+      decoded.push(frame.pixels)
+    }
+
+    expect(frameBytes).toEqual(original)
+    expect(gifBytes.subarray(1, -1)).toEqual(bytes)
+    expect(decoded).toEqual([
+      Uint8ClampedArray.of(255, 0, 0, 255),
+      Uint8ClampedArray.of(0, 0, 255, 255),
+    ])
+    expect(handles.exits).toHaveLength(3)
+    await Promise.all(handles.exits)
+  },
+)
+
 it('bounds frame intake when an asynchronous sink is slow', async () => {
   const { createWorker, exits } = trackWorkers()
   const resume = Promise.withResolvers<void>()
@@ -299,6 +353,68 @@ it('cancels a worker even when the frame source is waiting for more data', async
   await expect(job).rejects.toMatchObject({ name: 'AbortError' })
   expect(closed).toBe(true)
   await Promise.all(handles.exits)
+})
+
+it('rejects on a parallel worker error while the frame source is waiting', async () => {
+  const waiting = Promise.withResolvers<void>()
+  const received = Promise.withResolvers<IteratorResult<GifFrame>>()
+  const failed = Promise.withResolvers<Error>()
+  const exited = Promise.withResolvers<number>()
+  let pulls = 0
+  let closed = false
+  const frames: GifFrameSource = {
+    [Symbol.asyncIterator]() {
+      return {
+        async next() {
+          if (pulls++ === 0) {
+            return {
+              done: false,
+              value: { pixels: Uint8Array.of(255, 0, 0, 255) },
+            }
+          }
+
+          waiting.resolve()
+
+          return received.promise
+        },
+        async return() {
+          closed = true
+          received.resolve({ done: true, value: undefined })
+
+          return { done: true, value: undefined }
+        },
+      }
+    },
+  }
+  const source = `import { parentPort } from 'node:worker_threads'
+parentPort.once('message', () => { throw new Error('Worker failed') })`
+  const job = encodeGifInWorker(frames, {
+    width: 1,
+    height: 1,
+    workerCount: 2,
+    createWorker() {
+      const worker = new Worker(
+        new URL(`data:text/javascript,${encodeURIComponent(source)}`),
+      )
+
+      worker.once('error', failed.resolve)
+      worker.once('exit', exited.resolve)
+
+      return worker
+    },
+  }).catch((error: unknown) => error)
+
+  try {
+    await waiting.promise
+    const error = await failed.promise
+
+    expect(await Promise.race([job, setImmediate()])).toBe(error)
+    expect(closed).toBe(true)
+    await exited.promise
+  } finally {
+    received.resolve({ done: true, value: undefined })
+    await job
+  }
 })
 
 it('streams a large frame in owned chunks from a single worker', async () => {

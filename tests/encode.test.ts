@@ -28,43 +28,87 @@ function displayedFrames(gif: Uint8Array) {
   )
 }
 
-it('assembles standalone image blocks with a shared header and custom extension', () => {
-  const options = {
-    width: 2,
-    height: 1,
-    loop: 0,
-    globalPalette: { colors: Uint8Array.of(255, 0, 0, 0, 0, 255) },
-  } as const
-  const frames = [
-    { indices: Uint8Array.of(0, 0), delayMs: 20 },
-    {
-      indices: Uint8Array.of(1),
-      delayMs: 40,
-      rect: { left: 1, top: 0, width: 1, height: 1 },
-    },
-  ]
-  const bytes = joinBytes([
-    writeGifHeader(options),
-    ...encodeGifFrameChunks(frames[0]!, options),
-    Uint8Array.of(0x21, 0xfe, 1, 65, 0),
-    ...encodeGifFrameChunks(frames[1]!, options),
-    writeGifTrailer(),
-  ])
-  const info = readGifInfo(bytes)
+it.each([
+  {
+    colorCount: 2,
+    delays: [20, 40],
+    decodedDelays: [20, 40],
+    colors: [255, 0, 0, 0, 0, 255],
+    padding: [],
+  },
+  {
+    colorCount: 3,
+    delays: [16, 16],
+    decodedDelays: [20, 20],
+    colors: [255, 0, 0, 0, 255, 0, 0, 0, 255],
+    padding: [0, 0, 0],
+  },
+])(
+  'assembles standalone image blocks with $colorCount global colors',
+  ({ colorCount, delays, decodedDelays, colors, padding }) => {
+    const options = {
+      width: 2,
+      height: 1,
+      loop: 0,
+      globalPalette: { colors: Uint8Array.from(colors) },
+    } as const
+    const frames = [
+      { indices: Uint8Array.of(0, 0), delayMs: delays[0]! },
+      {
+        indices: Uint8Array.of(colorCount - 1),
+        delayMs: delays[1]!,
+        rect: { left: 1, top: 0, width: 1, height: 1 },
+      },
+    ]
+    const bytes = joinBytes([
+      writeGifHeader(options),
+      ...encodeGifFrameChunks(frames[0]!, options),
+      Uint8Array.of(0x21, 0xfe, 1, 65, 0),
+      ...encodeGifFrameChunks(frames[1]!, options),
+      writeGifTrailer(),
+    ])
+    const info = readGifInfo(bytes)
 
-  expect(info.loop).toBe(0)
-  expect(info.extensions.find(extension => extension.label === 0xfe)).toEqual({
-    label: 0xfe,
-    beforeFrame: 1,
-    blocks: [Uint8Array.of(65)],
-  })
+    expect(info.loop).toBe(0)
+    expect(info.globalPalette?.colors).toEqual(
+      Uint8Array.of(...colors, ...padding),
+    )
+    expect(info.extensions.find(extension => extension.label === 0xfe)).toEqual(
+      {
+        label: 0xfe,
+        beforeFrame: 1,
+        blocks: [Uint8Array.of(65)],
+      },
+    )
+    expect(
+      [...decodeGifFrames(bytes)].map(({ pixels, delayMs }) =>
+        [delayMs].concat(Array.from(pixels)),
+      ),
+    ).toEqual([
+      [decodedDelays[0], ...red, ...red],
+      [decodedDelays[1], ...red, ...blue],
+    ])
+  },
+)
+
+it('keeps indexed pixels and cumulative timing after rejecting an out-of-range index', () => {
+  const globalPalette = { colors: Uint8Array.of(255, 0, 0, 0, 0, 255) }
+  const encoder = new GifEncoder({ width: 1, height: 1, globalPalette })
+
+  encoder.addIndexedFrame({ indices: Uint8Array.of(0), delayMs: 16 })
+  expect(() =>
+    encoder.addIndexedFrame({ indices: Uint8Array.of(2), delayMs: 16 }),
+  ).toThrow(/outside its color table/)
+  encoder.addIndexedFrame({ indices: Uint8Array.of(1), delayMs: 16 })
+
   expect(
-    [...decodeGifFrames(bytes)].map(({ pixels, delayMs }) =>
-      [delayMs].concat(Array.from(pixels)),
-    ),
+    [...decodeGifFrames(encoder.finish())].map(({ pixels, delayMs }) => ({
+      pixels: Array.from(pixels),
+      delayMs,
+    })),
   ).toEqual([
-    [20, ...red, ...red],
-    [40, ...red, ...blue],
+    { pixels: red, delayMs: 20 },
+    { pixels: blue, delayMs: 10 },
   ])
 })
 
@@ -229,6 +273,14 @@ it.each(['hybrid', 'shared'] as const)(
     expect(() => encodeGifTwoPass(() => iterator, options)).toThrow(
       /frame count/,
     )
+    let pass = 0
+
+    expect(() =>
+      encodeGifTwoPass(
+        () => (pass++ === 0 ? [frame] : [frame, frame]),
+        options,
+      ),
+    ).toThrow(/frame count/)
     expect(() => encodeGifTwoPass(() => [], options)).toThrow(
       /at least one frame/,
     )

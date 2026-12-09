@@ -3,6 +3,7 @@ import { encodeGifImages, readGifImage } from '../src/browser'
 import { decodeGifFrames } from '../src/decode'
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -63,6 +64,35 @@ it('encodes raw offset and browser image frames from an async source', async () 
   ])
   expect(drawImage).toHaveBeenCalledExactlyOnceWith(bitmap, 0, 0, 1, 1)
   expect(bitmap.close).toHaveBeenCalledTimes(1)
+})
+
+it('closes an async frame source and stops reading images after a decode failure', async () => {
+  const failure = new Error('Could not decode image')
+  const blob = new Blob(['image'])
+  const raw = Uint8Array.of(255, 0, 0, 255)
+  let pulled = 0
+  let closed = false
+
+  vi.stubGlobal('createImageBitmap', async () => {
+    throw failure
+  })
+
+  async function* frames() {
+    try {
+      for (const data of [raw, blob, raw]) {
+        pulled++
+        yield { data }
+      }
+    } finally {
+      closed = true
+    }
+  }
+
+  await expect(encodeGifImages(frames(), { width: 1, height: 1 })).rejects.toBe(
+    failure,
+  )
+  expect(pulled).toBe(2)
+  expect(closed).toBe(true)
 })
 
 it.each([
@@ -157,6 +187,48 @@ it('decodes a Blob with ImageBitmap and closes it after reading', async () => {
   expect(drawImage).toHaveBeenCalledExactlyOnceWith(bitmap, 0, 0, 1, 1)
   expect(bitmap.close).toHaveBeenCalledTimes(1)
 })
+
+it.each(['succeeds', 'fails'] as const)(
+  'revokes the fallback Blob URL when Image.decode %s',
+  async outcome => {
+    const blob = new Blob(['image'])
+    const url = 'blob:https://example.test/image'
+    const failure =
+      outcome === 'fails' ? new Error('Could not decode image') : undefined
+    const { canvas, drawImage, pixels } = mockCanvas(1, 1)
+    const image = {
+      src: '',
+      naturalWidth: 1,
+      naturalHeight: 1,
+      decode: vi.fn<HTMLImageElement['decode']>(async () => {
+        if (failure) {
+          throw failure
+        }
+      }),
+    }
+
+    stubOffscreenCanvas(canvas)
+    vi.stubGlobal('createImageBitmap', undefined)
+    vi.stubGlobal('Image', function () {
+      return image
+    })
+    const createObjectURL = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue(url)
+    const revokeObjectURL = vi
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => {})
+
+    const result = await readGifImage(blob).catch((error: unknown) => error)
+
+    expect(result).toEqual(failure ?? { width: 1, height: 1, pixels })
+    expect(drawImage.mock.calls).toEqual(failure ? [] : [[image, 0, 0, 1, 1]])
+    expect(image.src).toBe(url)
+    expect(image.decode).toHaveBeenCalledTimes(1)
+    expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(blob)
+    expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(url)
+  },
+)
 
 it('closes a decoded ImageBitmap when a 2D context is unavailable', async () => {
   const bitmap = { width: 1, height: 1, close: vi.fn<() => void>() }

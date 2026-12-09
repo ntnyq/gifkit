@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { readGifInfo } from '../src/decode'
 import { writeGif } from '../src/index'
 import type { GifBytes } from '../src/index'
@@ -48,4 +48,45 @@ it('honors sink backpressure and closes a frame source when writing fails', asyn
     }),
   ).rejects.toBe(failure)
   expect(closed).toBe(true)
+})
+
+it('closes the frame source without a trailer when an asynchronous sink rejects mid-frame', async () => {
+  const chunks: GifBytes[] = []
+  const failure = new Error('sink failed after the image header')
+  let pulled = 0
+  let closed = false
+
+  async function* frames() {
+    try {
+      for (const pixels of [red, green]) {
+        pulled++
+        yield { pixels: Uint8Array.from(pixels) }
+      }
+    } finally {
+      closed = true
+    }
+  }
+
+  await expect(
+    writeGif(frames(), { width: 1, height: 1 }, async chunk => {
+      chunks.push(chunk)
+
+      if (chunks.length === 3) {
+        throw failure
+      }
+    }),
+  ).rejects.toBe(failure)
+  expect(chunks).toHaveLength(3)
+  expect(chunks).not.toContainEqual(Uint8Array.of(0x3b))
+  expect(pulled).toBe(1)
+  expect(closed).toBe(true)
+})
+
+it('rejects an empty frame source without calling the sink', async () => {
+  const writeChunk = vi.fn<() => void>()
+
+  await expect(
+    writeGif([], { width: 1, height: 1 }, writeChunk),
+  ).rejects.toThrow(/at least one frame/)
+  expect(writeChunk).not.toHaveBeenCalled()
 })

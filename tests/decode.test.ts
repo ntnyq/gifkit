@@ -8,6 +8,74 @@ const red = [255, 0, 0, 255]
 const green = [0, 255, 0, 255]
 const blue = [0, 0, 255, 255]
 
+const gif87aHeader = Uint8Array.of(
+  ...new TextEncoder().encode('GIF87a'),
+  1,
+  0,
+  1,
+  0,
+  0x80,
+  0,
+  0,
+  255,
+  0,
+  0,
+  0,
+  0,
+  255,
+)
+const onePixelImage = Uint8Array.of(0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0)
+
+it('reads GIF87a frames without a graphic control extension', () => {
+  const bytes = joinBytes([
+    gif87aHeader,
+    onePixelImage,
+    Uint8Array.of(2, 2, 0x44, 0x01, 0, 0x3b),
+  ])
+  const frame = {
+    index: 0,
+    rect: { left: 0, top: 0, width: 1, height: 1 },
+    delayMs: 0,
+    disposal: 'unspecified',
+    interlaced: false,
+  }
+
+  expect(readGifInfo(bytes)).toMatchObject({
+    version: '87a',
+    width: 1,
+    height: 1,
+    loop: 'once',
+    frames: [frame],
+    extensions: [],
+  })
+  expect(decodeGifFrame(bytes, 0)).toEqual({
+    ...frame,
+    width: 1,
+    height: 1,
+    pixels: Uint8ClampedArray.from(red),
+  })
+})
+
+it('seeks past an image with missing LZW data only in patch mode', () => {
+  const bytes = joinBytes([
+    gif87aHeader,
+    onePixelImage,
+    Uint8Array.of(2, 0),
+    onePixelImage,
+    Uint8Array.of(2, 2, 0x4c, 0x01, 0, 0x3b),
+  ])
+
+  expect(readGifInfo(bytes).frames.map(frame => frame.index)).toEqual([0, 1])
+  expect([
+    ...decodeGifFrames(bytes, {
+      mode: 'patch',
+      startFrame: 1,
+      endFrameExclusive: 2,
+    }),
+  ]).toMatchObject([{ index: 1, pixels: Uint8ClampedArray.from(blue) }])
+  expect(() => decodeGifFrame(bytes, 1)).toThrow(/Truncated GIF LZW image/)
+})
+
 it('preserves offsets, global palettes, disposal and independent output in both decode modes', () => {
   const palette: GifPalette = {
     colors: Uint8Array.from([

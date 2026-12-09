@@ -99,6 +99,33 @@ it('finds and snaps standalone palette colors and prequantizes only the supplied
   expect(padded).toEqual(Uint8Array.of(99, 15, 15, 20, 255, 99))
 })
 
+it('chooses the first color when palette entries are equally close', () => {
+  const palette = [
+    [0, 0, 0],
+    [4, 0, 0, 255],
+  ] as const
+  const pixel = [2, 0, 0] as const
+
+  expect(nearestColor(palette, pixel)).toBe(palette[0])
+  expect(nearestColorIndex(palette, pixel)).toBe(0)
+  expect(nearestColorIndexWithDistance(palette, pixel)).toEqual([0, 4])
+})
+
+it('reserves a palette index for an entirely transparent image', () => {
+  const pixels = Uint8Array.of(12, 34, 56, 0, 78, 90, 12, 127)
+  const size = { width: 2, height: 1 }
+  const palette = quantizeGifPalette(pixels)
+
+  expect(palette.transparentIndex).toBeDefined()
+  expect(Array.from(mapGifPalette(pixels, palette, size))).toEqual([
+    palette.transparentIndex,
+    palette.transparentIndex,
+  ])
+  expect(() => mapGifPalette(pixels, { colors: palette.colors }, size)).toThrow(
+    /Transparent pixels require a transparent palette index/,
+  )
+})
+
 it('blends straight-alpha colors over the tint in quantization and mapping', () => {
   const pixels = Uint8Array.of(
     240,

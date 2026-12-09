@@ -60,11 +60,13 @@ function abortable<T>(
  * Associates a dedicated transport with a single outstanding request and its cleanup
  * @param connection - Transport attached to one worker
  * @param signal - Optional signal that closes the connection
+ * @param onTransportFailure - Notifies the job of a transport error even between requests
  * @returns Operations to issue requests sequentially and close the worker
  */
 function connect(
   connection: WorkerConnection,
   signal: AbortSignal | undefined,
+  onTransportFailure?: (error: Error) => void,
 ) {
   let failure: Error | undefined
   let pending:
@@ -99,6 +101,7 @@ function connect(
 
       pending = undefined
       request?.reject(error)
+      onTransportFailure?.(error)
     },
   )
   let closed = false
@@ -248,13 +251,25 @@ export function createWorkerJobs<Handle>(
     const nextDelay = createFrameDelay()
     const transferInput = inputOwnership === 'transfer'
     const totalFrames = Array.isArray(frames) ? frames.length : undefined
+    const controller = new AbortController()
+    const jobSignal = controller.signal
     let completedFrames = 0
     let done = false
+
+    function failJob(error: unknown): void {
+      controller.abort(error)
+    }
+
+    function abortJob(): void {
+      failJob(signal?.reason)
+    }
 
     async function startFrame(
       worker?: ReturnType<typeof connect>,
     ): Promise<void> {
-      const next = await abortable(signal, () => input.next())
+      const next = await abortable(jobSignal, () => input.next())
+
+      jobSignal.throwIfAborted()
 
       if (next.done) {
         done = true
@@ -265,7 +280,7 @@ export function createWorkerJobs<Handle>(
       const isNewWorker = !worker
 
       if (!worker) {
-        worker = connect(open(createWorker()), signal)
+        worker = connect(open(createWorker()), jobSignal, failJob)
         workers.push(worker)
       }
 
@@ -289,12 +304,18 @@ export function createWorkerJobs<Handle>(
         transfer,
       )
 
-      // A later frame can fail before the ordered writer reaches it.
-      void reply.catch(() => {})
+      // A frame can fail while the job is waiting for input, the sink, or an earlier worker.
+      void reply.catch(failJob)
       queue.push({ worker, reply })
     }
 
     try {
+      signal?.addEventListener('abort', abortJob, { once: true })
+
+      if (signal?.aborted) {
+        abortJob()
+      }
+
       while (!done && queue.length < limit) {
         await startFrame()
       }
@@ -304,7 +325,7 @@ export function createWorkerJobs<Handle>(
       }
 
       if (output !== 'gif') {
-        await abortable(signal, () => sink(header))
+        await abortable(jobSignal, () => sink(header))
       }
 
       // Process replies in submission order even when later workers finish first.
@@ -315,7 +336,7 @@ export function createWorkerJobs<Handle>(
         while (response.type === 'chunk') {
           const { bytes } = response
 
-          await abortable(signal, () => sink(bytes))
+          await abortable(jobSignal, () => sink(bytes))
 
           if (output === 'frame') {
             break
@@ -328,6 +349,7 @@ export function createWorkerJobs<Handle>(
           throw new Error('Unexpected GIF worker encode response')
         }
 
+        jobSignal.throwIfAborted()
         completedFrames++
         onProgress?.(
           totalFrames === undefined
@@ -350,12 +372,14 @@ export function createWorkerJobs<Handle>(
         return result.bytes
       }
 
-      await abortable(signal, () => sink(writeGifTrailer()))
+      await abortable(jobSignal, () => sink(writeGifTrailer()))
 
       if (!writeChunk) {
         return joinBytes(collected)
       }
     } finally {
+      signal?.removeEventListener('abort', abortJob)
+
       for (const worker of workers) {
         worker.close()
       }
