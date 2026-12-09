@@ -1,6 +1,6 @@
 {
   "name": "@ntnyq/gifkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dependency-free GIF encoding, decoding, and streaming for browsers and Node.js.",
   "keywords": [
     "animated-gif",
