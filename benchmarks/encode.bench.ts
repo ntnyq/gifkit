@@ -16,8 +16,12 @@ import type { EncodeSample, Library } from './encode-sample'
 const baselineDir = process.env['GIFKIT_BENCH_BASELINES']
 const sample = process.env['GIFKIT_BENCH_RGBA']
 const libraries: Library[] = ['gifkit', 'gifenc', 'modern-gif']
+
 if (process.env['GIFKIT_BENCH_OPAQUE_DELTA'] === '1') {
   libraries.push('gifkit-delta')
+}
+if (process.env['GIFKIT_BENCH_TWO_PASS'] === '1') {
+  libraries.push('gifkit-hybrid', 'gifkit-shared')
 }
 const program = fileURLToPath(new URL('./encode-sample.ts', import.meta.url))
 
@@ -37,6 +41,7 @@ async function measureQuality(
   let error = 0
   let opaquePixels = 0
   let frames = 0
+
   try {
     for await (const pixels of readRgba(output, width, height, gifInput)) {
       const reference = await source.next()
@@ -57,13 +62,16 @@ async function measureQuality(
     undefined,
     true,
   )
+
   assert.deepEqual([screen.width, screen.height], [width, height])
+
   const globalColors = screen.globalPalette?.colors
   let paletteBytes = globalColors?.length ?? 0
   let lzwBytes = 0
   let imagePixels = 0
   let imageCount = 0
   let loop: GifLoop = 'once'
+
   for (const block of blocks) {
     if (block.kind === 'extension') {
       loop = block.loop ?? loop
@@ -88,6 +96,7 @@ async function measureQuality(
   assert.equal(loop, 0)
 
   const psnr = 10 * Math.log10((255 ** 2 * opaquePixels * 3) / error)
+
   return {
     bytes: data.length,
     paletteBytes,
@@ -109,6 +118,9 @@ for (const workers of [0, 1] as const) {
       const width = Number(process.env['GIFKIT_BENCH_WIDTH'])
       const height = Number(process.env['GIFKIT_BENCH_HEIGHT'])
       const iterations = Number(process.env['GIFKIT_BENCH_RUNS'] ?? '3')
+      const sharedColors = Number(
+        process.env['GIFKIT_BENCH_SHARED_COLORS'] ?? '255',
+      )
       assert.ok(
         baselineDir &&
           sample &&
@@ -116,6 +128,13 @@ for (const workers of [0, 1] as const) {
             value => Number.isSafeInteger(value) && value > 0,
           ),
         'Set GIFKIT_BENCH_BASELINES, GIFKIT_BENCH_RGBA, GIFKIT_BENCH_WIDTH, and GIFKIT_BENCH_HEIGHT. GIFKIT_BENCH_RUNS must be a positive integer.',
+      )
+      assert.ok(
+        !libraries.includes('gifkit-shared') ||
+          (Number.isInteger(sharedColors) &&
+            sharedColors >= 2 &&
+            sharedColors <= 256),
+        'GIFKIT_BENCH_SHARED_COLORS must be an integer from 2 to 256.',
       )
 
       const samples = libraries.map(library => ({
@@ -125,6 +144,7 @@ for (const workers of [0, 1] as const) {
         height,
         workers,
         baselinePath: resolve(baselineDir),
+        sharedColors,
       }))
       const encoders = samples.map(config =>
         bench(config.library, async () => {

@@ -92,6 +92,33 @@ try {
 }
 ```
 
+## `encodeGifTwoPass()`
+
+Use `encodeGifTwoPass()` for opaque animations when the source can be read twice. Pass a synchronous frame factory that returns the same frames, in playback order, on each call. The factory can yield from a file or reuse one RGBA buffer as it advances. Frames must cover the full canvas, have alpha 255, and use `'keep'` or `'unspecified'` disposal. Disposal defaults to `'keep'`.
+
+```ts
+import { encodeGifTwoPass } from '@ntnyq/gifkit'
+
+const frames = [
+  { pixels: Uint8Array.of(255, 0, 0, 255), delayMs: 100 },
+  { pixels: Uint8Array.of(0, 0, 255, 255), delayMs: 100 },
+]
+const gif = encodeGifTwoPass(() => frames, {
+  width: 1,
+  height: 1,
+  loop: 0,
+})
+```
+
+`GifTwoPassEncoderOptions` accepts canvas dimensions, `loop`, [color options](./palette.md#gifcoloroptions), and a `paletteStrategy`.
+
+| Strategy             | Behavior                                                                                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'hybrid'` (default) | Analyzes the colors used in delta rectangles. Compatible patches use a global table when it saves space, and other patches use local tables. Decoded pixels match `'opaque-delta'` with the same color settings.                            |
+| `'shared'`           | Quantizes one palette from the whole animation and uses it for all frames. This can make delta encoding more effective on footage with many colors, with a possible reduction in color fidelity. Use `maxColors` to set the palette budget. |
+
+Both strategies retain the encoded GIF in memory. Hybrid analysis also retains the palette entries used by each patch. See the [two-pass benchmark results](../benchmarks/README.md#recorded-results) for size, speed, and quality comparisons.
+
 ## Assemble GIF blocks
 
 Use these functions to assemble a GIF or insert your own extension blocks.

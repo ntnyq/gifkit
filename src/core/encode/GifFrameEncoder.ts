@@ -1,6 +1,6 @@
 import { GIF_DISPOSALS, GIF_INTERLACE_PASSES } from '../../constants/gifFormat'
 import type { GifEncoderOptions, GifFrame } from '../../types/encoder'
-import type { GifBytes } from '../../types/gif'
+import type { GifBytes, GifDisposal, GifRect } from '../../types/gif'
 import type { GifPalette } from '../../types/palette'
 import { createFrameDelay } from '../../utils/frameDelay'
 import {
@@ -19,6 +19,18 @@ import {
   maskUnchangedPixels,
 } from './findChangedRect'
 import { tableBits, writeImageHeader } from './writeGifBlocks'
+
+interface PreparedGifFrame {
+  indices: Uint8Array
+  rect: GifRect
+  palette: GifPalette
+  hasLocalPalette: boolean
+  delay: number
+  disposal: GifDisposal
+  interlaced: boolean
+  transparentIndex: number | undefined
+  deltaData: GifBytes[] | undefined
+}
 
 /**
  * Resolves encoder defaults and copies mutable palette and matte data
@@ -144,6 +156,13 @@ export class GifFrameEncoder {
    * ```
    */
   *encode(frame: GifFrame): Generator<GifBytes, void> {
+    yield* this.write(this.prepare(frame))
+  }
+
+  /**
+   * Prepares the indexed image. Its scratch buffers are valid until the next frame.
+   */
+  prepare(frame: GifFrame): PreparedGifFrame {
     const { globalPalette, frameOptimization } = this.options
     const delta = frameOptimization === 'opaque-delta'
     const cropTransparency = frameOptimization === 'transparent-bounds'
@@ -346,9 +365,38 @@ export class GifFrameEncoder {
         transparentIndex = undefined
       } else {
         deltaData = chunks
+        indices = masked
       }
     }
 
+    return {
+      indices,
+      rect,
+      palette,
+      hasLocalPalette,
+      delay,
+      disposal,
+      interlaced,
+      transparentIndex,
+      deltaData,
+    }
+  }
+
+  /**
+   * Writes an indexed image prepared by this encoder
+   * @yields Owned image header and LZW data chunks in file order
+   */
+  *write({
+    indices,
+    rect,
+    palette,
+    hasLocalPalette,
+    delay,
+    disposal,
+    interlaced,
+    transparentIndex,
+    deltaData,
+  }: PreparedGifFrame): Generator<GifBytes, void> {
     const header = writeImageHeader(
       rect,
       palette,

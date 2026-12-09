@@ -1,18 +1,32 @@
 import { expect, it } from 'vitest'
+import { openGif } from '../src/core/decode/readGifInfo'
 import { decodeGifFrame, decodeGifFrames, readGifInfo } from '../src/decode'
 import {
   encodeGif,
   encodeGifFrameChunks,
+  encodeGifTwoPass,
   GifEncoder,
   writeGifHeader,
   writeGifTrailer,
 } from '../src/index'
+import { quantizeGifPalette } from '../src/palette'
 import { joinBytes } from '../src/utils/byteView'
 
 const red = [255, 0, 0, 255]
 const green = [0, 255, 0, 255]
 const blue = [0, 0, 255, 255]
 const clear = [0, 0, 0, 0]
+
+function displayedFrames(gif: Uint8Array) {
+  return [...decodeGifFrames(gif)].map(
+    ({ pixels, delayMs, disposal, rect }) => ({
+      pixels,
+      delayMs,
+      disposal,
+      rect,
+    }),
+  )
+}
 
 it('assembles standalone image blocks with a shared header and custom extension', () => {
   const options = {
@@ -131,6 +145,112 @@ it('crops opaque frames by displayed colors and preserves identical-frame delays
       frameOptimization: 'opaque-delta',
     }),
   ).toThrow(/opaque/)
+})
+
+it('reuses exact patch colors and keeps a local table for outlier colors', () => {
+  const black = [0, 0, 0, 255]
+  const yellow = [255, 255, 0, 255]
+  const frames = [
+    [red, red],
+    [blue, blue],
+    [red, red],
+    [green, yellow],
+    [red, red],
+  ].map(([left, right]) => ({
+    pixels: Uint8Array.from([
+      ...left!,
+      ...Array.from({ length: 62 }, () => black).flat(),
+      ...right!,
+    ]),
+    delayMs: 1000 / 30,
+    disposal: 'unspecified' as const,
+  }))
+  const options = { width: 64, height: 1, loop: 0, maxColors: 4 }
+  const delta = encodeGif(frames, {
+    ...options,
+    frameOptimization: 'opaque-delta',
+  })
+  const bytes = encodeGifTwoPass(() => frames, options)
+  const { screen, blocks } = openGif(bytes, undefined, true)
+  const images = [...blocks].filter(block => block.kind === 'image')
+
+  expect(bytes.length).toBeLessThan(delta.length)
+  expect(screen.globalPalette).toBeDefined()
+  expect(
+    images.map(image => image.colors === screen.globalPalette?.colors),
+  ).toEqual([true, true, true, false, true])
+  expect(images[1]?.info.transparentIndex).toBeDefined()
+  expect(readGifInfo(bytes).loop).toBe(0)
+  expect(displayedFrames(bytes)).toEqual(displayedFrames(delta))
+})
+
+it('builds a shared palette from a repeatable source that reuses its pixel buffer', () => {
+  const first = Uint8Array.from([...red, ...green])
+  const second = Uint8Array.from([...green, ...blue])
+  const options = { width: 2, height: 1, maxColors: 2 }
+  let reads = 0
+
+  function* frames() {
+    reads++
+    const pixels = new Uint8Array(first.length)
+
+    for (const [index, source] of [first, second].entries()) {
+      pixels.set(source)
+      yield { pixels, delayMs: (index + 1) * 20 }
+    }
+  }
+
+  const bytes = encodeGifTwoPass(frames, {
+    ...options,
+    paletteStrategy: 'shared',
+  })
+  const globalPalette = quantizeGifPalette([first, second], options)
+
+  expect(reads).toBe(2)
+  expect(bytes).toEqual(
+    encodeGif(frames(), {
+      ...options,
+      frameOptimization: 'opaque-delta',
+      globalPalette,
+    }),
+  )
+  expect(readGifInfo(bytes).frames.map(frame => frame.delayMs)).toEqual([
+    20, 40,
+  ])
+})
+
+it.each(['hybrid', 'shared'] as const)(
+  'validates the repeatable opaque frame source in %s mode',
+  paletteStrategy => {
+    const options = { width: 1, height: 1, paletteStrategy }
+    const frame = { pixels: Uint8Array.from(red) }
+    const iterator = [frame].values()
+
+    expect(() => encodeGifTwoPass(() => iterator, options)).toThrow(
+      /frame count/,
+    )
+    expect(() => encodeGifTwoPass(() => [], options)).toThrow(
+      /at least one frame/,
+    )
+    expect(() =>
+      encodeGifTwoPass(() => [{ pixels: Uint8Array.from(clear) }], options),
+    ).toThrow(/opaque/)
+    expect(() =>
+      encodeGifTwoPass(
+        () => [{ ...frame, disposal: 'restore-previous' }],
+        options,
+      ),
+    ).toThrow(/disposal/)
+  },
+)
+
+it('keeps the local table when a global table would add bytes', () => {
+  const frames = [{ pixels: Uint8Array.from(red) }]
+  const options = { width: 1, height: 1 }
+
+  expect(encodeGifTwoPass(() => frames, options)).toEqual(
+    encodeGif(frames, { ...options, frameOptimization: 'opaque-delta' }),
+  )
 })
 
 it.each([false, true])(

@@ -12,6 +12,7 @@ test.skipIf(!fixture)(
     const width = Number(process.env['GIFKIT_BENCH_WIDTH'])
     const height = Number(process.env['GIFKIT_BENCH_HEIGHT'])
     const iterations = Number(process.env['GIFKIT_BENCH_RUNS'] ?? '100')
+
     assert.ok(
       fixture &&
         [width, height, iterations].every(
@@ -30,31 +31,37 @@ test.skipIf(!fixture)(
     }: typeof import('../src/palette') = require('@ntnyq/gifkit/palette')
     const frames = readRgba(fixture, width, height)
     const { value: pixels } = await frames.next()
+
     try {
       assert.ok((await frames.next()).done)
     } finally {
       await frames.return()
     }
+
     assert.ok(pixels)
 
     const options = { iterations, time: 0, warmup: false }
     let palette = quantizeGifPalette(pixels)
+
     await bench('Quantize RGBA', () => {
       palette = quantizeGifPalette(pixels)
     }).run(options)
 
     let indices = mapGifPalette(pixels, palette, { width, height })
+
     await bench('Map pixels to palette', () => {
       indices = mapGifPalette(pixels, palette, { width, height })
     }).run(options)
 
     const encoder = new GifEncoder({ width, height })
     let bytes: Uint8Array | undefined
+
     await bench('Encode indexed frame', () => {
       encoder.reset()
       encoder.addIndexedFrame({ indices, palette })
       bytes = encoder.finish()
     }).run(options)
+
     assert.ok(bytes?.length)
   },
 )

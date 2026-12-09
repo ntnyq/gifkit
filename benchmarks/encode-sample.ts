@@ -7,7 +7,13 @@ import { join } from 'node:path'
 import { Worker, parentPort, workerData } from 'node:worker_threads'
 import type { MessagePort } from 'node:worker_threads'
 
-export type Library = 'gifkit' | 'gifkit-delta' | 'gifenc' | 'modern-gif'
+export type Library =
+  | 'gifkit'
+  | 'gifkit-delta'
+  | 'gifkit-hybrid'
+  | 'gifkit-shared'
+  | 'gifenc'
+  | 'modern-gif'
 
 export interface EncodeSample {
   library: Library
@@ -16,6 +22,7 @@ export interface EncodeSample {
   height: number
   workers: 0 | 1
   baselinePath: string
+  sharedColors?: number
 }
 
 interface GifencModule {
@@ -67,6 +74,7 @@ function createBaselineEncoder({
   if (library === 'gifenc') {
     const { GIFEncoder, applyPalette, quantize }: GifencModule = load('gifenc')
     const gif = GIFEncoder()
+
     return {
       add(pixels: Uint8ClampedArray) {
         const palette = quantize(pixels, 256)
@@ -85,6 +93,7 @@ function createBaselineEncoder({
 
   const { Encoder }: ModernGifModule = load('modern-gif')
   const gif = new Encoder({ width, height, looped: true, loopCount: 0 })
+
   return {
     add: (pixels: Uint8ClampedArray) =>
       gif.encode({ data: pixels, width, height, delay: delayMs }),
@@ -95,12 +104,14 @@ function createBaselineEncoder({
 function* rgbaFrames({ file, width, height }: EncodeSample) {
   const length = width * height * 4
   const count = statSync(file).size / length
+
   if (!Number.isInteger(count) || count <= 0) {
     throw new RangeError(
       'The RGBA file must contain one or more complete frames',
     )
   }
   const handle = openSync(file, 'r')
+
   try {
     for (let index = 0; index < count; index++) {
       const pixels = new Uint8ClampedArray(length)
@@ -142,8 +153,30 @@ function callWorker(
   })
 }
 
+function encodeTwoPass(config: EncodeSample) {
+  const {
+    encodeGifTwoPass,
+  }: typeof import('../src/index') = require('@ntnyq/gifkit')
+  const { library, width, height, sharedColors = 255 } = config
+  const shared = library === 'gifkit-shared'
+
+  return encodeGifTwoPass(() => rgbaFrames(config), {
+    width,
+    height,
+    loop: 0,
+    paletteStrategy: shared ? 'shared' : 'hybrid',
+    ...(shared && { maxColors: sharedColors }),
+  })
+}
+
 export async function encodeSample(config: EncodeSample) {
   const { library, width, height, workers } = config
+  const twoPass = library === 'gifkit-hybrid' || library === 'gifkit-shared'
+
+  if (twoPass && workers === 0) {
+    return encodeTwoPass(config)
+  }
+
   const frames = rgbaFrames(config)
   if (library === 'gifkit' || library === 'gifkit-delta') {
     const options = {
@@ -166,6 +199,7 @@ export async function encodeSample(config: EncodeSample) {
     const {
       encodeGifInWorker,
     }: typeof import('../src/worker/node') = require('@ntnyq/gifkit/worker/node')
+
     return encodeGifInWorker(frames, {
       ...options,
       workerCount: workers,
@@ -177,19 +211,26 @@ export async function encodeSample(config: EncodeSample) {
 
   if (workers === 0) {
     const gif = createBaselineEncoder(config)
+
     for (const { pixels } of frames) {
       await gif.add(pixels)
     }
+
     return gif.finish()
   }
 
   const worker = new Worker(new URL(import.meta.url), { workerData: config })
+
   try {
-    for (const { pixels } of frames) {
-      await callWorker(worker, pixels)
+    if (!twoPass) {
+      for (const { pixels } of frames) {
+        await callWorker(worker, pixels)
+      }
     }
     const bytes = await callWorker(worker, null)
+
     assert.ok(bytes, 'Encoding worker returned no GIF')
+
     return bytes
   } finally {
     await worker.terminate()
@@ -201,11 +242,27 @@ function serveSample(port: MessagePort, config: EncodeSample) {
     const {
       serveGifWorker,
     }: typeof import('../src/worker/node') = require('@ntnyq/gifkit/worker/node')
+
     serveGifWorker(port)
+
+    return
+  }
+
+  if (
+    config.library === 'gifkit-hybrid' ||
+    config.library === 'gifkit-shared'
+  ) {
+    port.once('message', () => {
+      const bytes = encodeTwoPass(config)
+
+      port.postMessage(bytes, [bytes.buffer])
+    })
+
     return
   }
 
   const gif = createBaselineEncoder(config)
+
   port.on('message', async (pixels: Uint8ClampedArray | null) => {
     if (pixels) {
       await gif.add(pixels)
@@ -222,10 +279,13 @@ if (import.meta.main) {
     serveSample(parentPort, workerData)
   } else {
     const [, , output, sample] = process.argv
+
     assert.ok(output && sample)
+
     const config: EncodeSample = JSON.parse(sample)
     const bytes = await encodeSample(config)
     const peakMiB = process.resourceUsage().maxRSS / 1024
+
     writeFileSync(output, bytes)
     console.log(peakMiB)
   }

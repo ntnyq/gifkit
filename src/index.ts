@@ -1,6 +1,7 @@
 export { GifEncoder } from './core/encode/GifEncoder'
 export { encodeGif } from './core/encode/encodeGif'
 export { encodeGifFrameChunks } from './core/encode/encodeGifFrameChunks'
+export { encodeGifTwoPass } from './core/encode/encodeGifTwoPass'
 export { writeGif } from './core/encode/writeGif'
 export { writeGifHeader, writeGifTrailer } from './core/encode/writeGifBlocks'
 export type {
@@ -11,6 +12,7 @@ export type {
   GifFrameSource,
   GifIndexedFrame,
   GifRgbaFrame,
+  GifTwoPassEncoderOptions,
 } from './types/encoder'
 export type {
   GifBytes,

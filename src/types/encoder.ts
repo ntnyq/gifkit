@@ -42,6 +42,25 @@ export interface GifEncoderOptions extends GifSize, GifColorOptions {
 }
 
 /**
+ * Settings for two-pass opaque delta encoding
+ */
+export interface GifTwoPassEncoderOptions extends GifSize, GifColorOptions {
+  /**
+   * Playback count encoded through the loop extension
+   *
+   * @default 'once'
+   */
+  loop?: GifLoop
+  /**
+   * Reuse exact patch colors where possible with 'hybrid', or quantize one
+   * palette for every frame with 'shared'
+   *
+   * @default 'hybrid'
+   */
+  paletteStrategy?: 'hybrid' | 'shared'
+}
+
+/**
  * Timing and disposal of one frame
  */
 export interface GifFrameOptions {

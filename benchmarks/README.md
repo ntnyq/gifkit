@@ -28,37 +28,45 @@ GIFKIT_BENCH_BASELINES=/path/to/baselines GIFKIT_BENCH_RGBA=/path/to/sample.rgba
   GIFKIT_BENCH_WIDTH=480 GIFKIT_BENCH_HEIGHT=480 GIFKIT_BENCH_RUNS=5 pnpm bench encode
 ```
 
-Set both `GIFKIT_BENCH_BASELINES` and `GIFKIT_BENCH_RGBA` to enable the comparison. The suite skips when both are unset. Set `GIFKIT_BENCH_OPAQUE_DELTA=1` with fully opaque input to include `gifkit-delta`, which uses `frameOptimization: 'opaque-delta'`. The comparison defaults to 3 iterations per configuration. In both suites, supply positive integers for `GIFKIT_BENCH_WIDTH`, `GIFKIT_BENCH_HEIGHT`, and any override of `GIFKIT_BENCH_RUNS`. [Encoding benchmark source](./encode.bench.ts)
+Set both `GIFKIT_BENCH_BASELINES` and `GIFKIT_BENCH_RGBA` to enable the comparison. The suite skips when both are unset. The comparison defaults to 3 iterations per configuration. In both suites, supply positive integers for `GIFKIT_BENCH_WIDTH`, `GIFKIT_BENCH_HEIGHT`, and any override of `GIFKIT_BENCH_RUNS`. [Encoding benchmark source](./encode.bench.ts)
+
+With fully opaque input, set `GIFKIT_BENCH_OPAQUE_DELTA=1` to include `gifkit-delta`. Set `GIFKIT_BENCH_TWO_PASS=1` to include the `gifkit-hybrid` and `gifkit-shared` strategies. `GIFKIT_BENCH_SHARED_COLORS` sets the shared strategy's palette budget and defaults to 255. In the one-worker comparison, each two-pass strategy reads the input twice inside the worker and transfers the completed GIF back to the caller. [Encoder options](../docs/encode.md#encodegiftwopass)
 
 ## Recorded results
 
-Measured on December 9, 2026 on an Apple M5 Pro with Node.js 26.13.1, FFmpeg 9.1, gifenc 1.0.3, and modern-gif 2.1.0. Each sample reused the same RGBA input as the previous comparison. All encoders ran with dithering disabled. Times are medians of five runs, including reading the input and returning the GIF in memory. Worker timings also include setup, transfers, and final assembly. The source RGBA files are external benchmark inputs.
+Measured on December 9, 2026 on an Apple M5 Pro with Node.js 26.13.1, FFmpeg 9.1, gifenc 1.0.3, and modern-gif 2.1.0. Each sample reused the external RGBA input from the previous comparison. All encoders ran with dithering disabled. Times are medians of five runs, including input reads and returning the GIF in memory. Worker timings include setup and transfers. The shared strategy used up to 255 colors for the first two samples and 127 for full-frame motion.
 
-| Sample                                   | Encoder      | Single thread | One worker |  GIF size | RGB PSNR |
-| ---------------------------------------- | ------------ | ------------: | ---------: | --------: | -------: |
-| X animation, 350 × 262, 14 frames        | gifkit       |       57.5 ms |   102.9 ms | 887.0 KiB | 41.05 dB |
-|                                          | gifkit-delta |       58.2 ms |   105.7 ms | 692.6 KiB | 41.05 dB |
-|                                          | gifenc       |       78.3 ms |   117.8 ms | 787.9 KiB | 37.76 dB |
-|                                          | modern-gif   |      218.8 ms |   267.4 ms | 617.1 KiB | 40.18 dB |
-| Fixed background, 350 × 262, 38 frames   | gifkit       |       34.2 ms |    72.4 ms | 151.2 KiB |        ∞ |
-|                                          | gifkit-delta |       25.7 ms |    71.1 ms |  55.7 KiB |        ∞ |
-|                                          | gifenc       |       41.9 ms |    75.7 ms | 130.8 KiB | 67.84 dB |
-|                                          | modern-gif   |      162.5 ms |   203.8 ms |  31.8 KiB | 82.97 dB |
-| Full-frame motion, 480 × 480, 240 frames | gifkit       |    1,099.6 ms | 1,295.0 ms |  4.20 MiB | 48.86 dB |
-|                                          | gifkit-delta |    1,290.6 ms | 1,509.2 ms |  3.46 MiB | 48.86 dB |
-|                                          | gifenc       |    2,350.4 ms | 2,553.8 ms |  4.09 MiB | 48.49 dB |
-|                                          | modern-gif   |    3,780.1 ms | 4,075.9 ms |  2.96 MiB | 43.26 dB |
+| Sample                                   | Encoder       | Single thread | One worker |  GIF size | RGB PSNR |
+| ---------------------------------------- | ------------- | ------------: | ---------: | --------: | -------: |
+| X animation, 350 × 262, 14 frames        | gifkit        |       58.4 ms |    99.4 ms | 887.0 KiB | 41.05 dB |
+|                                          | gifkit-delta  |       58.0 ms |   107.2 ms | 692.6 KiB | 41.05 dB |
+|                                          | gifkit-hybrid |      105.6 ms |   163.5 ms | 691.8 KiB | 41.05 dB |
+|                                          | gifkit-shared |       45.5 ms |    94.9 ms | 539.7 KiB | 40.93 dB |
+|                                          | gifenc        |       78.3 ms |   115.9 ms | 787.9 KiB | 37.76 dB |
+|                                          | modern-gif    |      215.1 ms |   275.0 ms | 617.1 KiB | 40.18 dB |
+| Fixed background, 350 × 262, 38 frames   | gifkit        |       31.4 ms |    74.9 ms | 151.2 KiB |        ∞ |
+|                                          | gifkit-delta  |       26.0 ms |    71.8 ms |  55.7 KiB |        ∞ |
+|                                          | gifkit-hybrid |       50.0 ms |   104.3 ms |  28.7 KiB |        ∞ |
+|                                          | gifkit-shared |       43.9 ms |    89.7 ms |  24.2 KiB | 70.46 dB |
+|                                          | gifenc        |       44.4 ms |    88.8 ms | 130.8 KiB | 67.84 dB |
+|                                          | modern-gif    |      158.4 ms |   210.6 ms |  31.8 KiB | 82.97 dB |
+| Full-frame motion, 480 × 480, 240 frames | gifkit        |    1,135.1 ms | 1,246.8 ms |  4.20 MiB | 48.86 dB |
+|                                          | gifkit-delta  |    1,330.9 ms | 1,491.8 ms |  3.46 MiB | 48.86 dB |
+|                                          | gifkit-hybrid |    2,568.7 ms | 2,742.7 ms |  3.46 MiB | 48.86 dB |
+|                                          | gifkit-shared |    1,016.8 ms | 1,125.3 ms |  2.47 MiB | 43.76 dB |
+|                                          | gifenc        |    2,410.4 ms | 2,478.2 ms |  4.09 MiB | 48.49 dB |
+|                                          | modern-gif    |    3,820.6 ms | 3,891.9 ms |  2.96 MiB | 43.26 dB |
 
-All nine default outputs had the same byte counts as in the previous run. gifkit's default output also matched its previous GIFs byte for byte. With `opaque-delta`, gifkit wrote **21.9%**, **63.2%**, and **17.7%** fewer bytes on the X animation, fixed-background, and full-frame motion samples, respectively. It produced smaller files than gifenc on all three samples and decoded to the same RGBA pixels as gifkit's default. See the [frame optimization options](../docs/encode.md#frame-optimization).
+Hybrid reduced the fixed-background GIF by **48.5%** compared with `gifkit-delta` and preserved every source pixel. It shared one color table across 37 of 38 frames. Hybrid saved one table on the X animation and found no profitable reuse on full-frame motion. Decoded RGBA matched `gifkit-delta` on all three samples.
 
-On the 512 × 512 baboon fixture, the stage medians over 100 iterations were 3.12 ms for quantization, 14.00 ms for palette mapping, and 3.31 ms for indexed frame encoding.
+Shared produced GIFs **12.6%** and **16.7%** smaller than modern-gif for the X animation and full-frame motion, respectively, with higher RGB PSNR. Shared also gave the smallest fixed-background GIF, at 70.46 dB versus exact pixels with hybrid.
+
+On the 512 × 512 baboon fixture, the stage medians over 100 iterations were 3.08 ms for quantization, 13.81 ms for palette mapping, and 3.35 ms for indexed frame encoding.
 
 ### Where the bytes go
 
-- **Against modern-gif**, gifkit's default writes a local color table and the whole canvas for every frame. modern-gif writes one 768-byte global table, crops to the changed region, and can skip unchanged pixels inside it. On the fixed-background sample, gifkit's delta mode wrote rectangles covering 4.25% of the full frame area on average, compared with modern-gif's 6.83%. gifkit still wrote 29,184 bytes of color tables. The extra table bytes outweighed its smaller LZW payload. [modern-gif cropping](https://github.com/qq15725/modern-gif/blob/ffb86f0384d58f14a4245aabf83873f253fa76b3/src/transformers/CropIndexedFrame.ts)
+- On the fixed-background sample, gifkit's delta mode wrote rectangles covering 4.25% of the full frame area on average, compared with modern-gif's 6.83%. Hybrid reduced gifkit's color tables from 29,184 to 1,536 bytes while keeping the 26,899-byte LZW payload the same size. The source contains 353 colors across the animation, so the shared strategy quantized some source colors to fit one table. [modern-gif cropping](https://github.com/qq15725/modern-gif/blob/ffb86f0384d58f14a4245aabf83873f253fa76b3/src/transformers/CropIndexedFrame.ts)
 - **Against gifenc**, both defaults encode full frames. On the X animation and full-frame motion samples, the color tables took exactly the same space and nearly all of the size difference came from the compressed color indices. Feeding the same indices and minimum code size to both LZW encoders produced equal payload sizes on all three samples. On the fixed-background sample, approximately 70% of the default size difference came from gifkit's larger color tables. gifkit preserved every source pixel in that sample.
-
-In a separate fixed-background run, quantizing the concatenated RGBA frames with `quantizeGifPalette(pixels, { maxColors: 255 })` and combining that `globalPalette` with `opaque-delta` produced **24.2 KiB at 70.46 dB**. Using delta with local palettes produced **55.7 KiB** and preserved every source pixel. The source contains 353 colors across the animation, so a single GIF color table requires quantization.
 
 ## Upstream compatibility
 
