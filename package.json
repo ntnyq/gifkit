@@ -78,7 +78,7 @@
     "prepublishOnly": "pnpm run build",
     "release": "run-s release:check release:version",
     "release:check": "run-s format:check lint typecheck test",
-    "release:version": "bumpp",
+    "release:version": "bumpp package.json README.md",
     "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
