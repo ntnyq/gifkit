@@ -106,8 +106,8 @@ export const {
         worker.off('exit', onExit)
       }
     },
-    terminate: () => {
-      void worker.terminate()
+    terminate() {
+      worker.terminate()
     },
   }),
   buffer => !workerThreads.isMarkedAsUntransferable?.(buffer),
@@ -128,7 +128,7 @@ export const {
  * }
  * ```
  */
-export function serveGifWorker(port: MessagePort): void {
+export function serveGifWorker(port: MessagePort) {
   serveGifWorkerJob(
     handler => port.on('message', handler),
     (reply, transfer) => port.postMessage(reply, transfer),

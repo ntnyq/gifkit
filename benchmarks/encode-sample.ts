@@ -71,6 +71,7 @@ function createBaselineEncoder({
   height,
 }: EncodeSample) {
   const load = createRequire(join(baselinePath, 'package.json'))
+
   if (library === 'gifenc') {
     const { GIFEncoder, applyPalette, quantize }: GifencModule = load('gifenc')
     const gif = GIFEncoder()
@@ -78,6 +79,7 @@ function createBaselineEncoder({
     return {
       add(pixels: Uint8ClampedArray) {
         const palette = quantize(pixels, 256)
+
         gif.writeFrame(applyPalette(pixels, palette), width, height, {
           delay: delayMs,
           palette,
@@ -86,6 +88,7 @@ function createBaselineEncoder({
       },
       finish() {
         gif.finish()
+
         return gif.bytes()
       },
     }
@@ -95,8 +98,9 @@ function createBaselineEncoder({
   const gif = new Encoder({ width, height, looped: true, loopCount: 0 })
 
   return {
-    add: (pixels: Uint8ClampedArray) =>
-      gif.encode({ data: pixels, width, height, delay: delayMs }),
+    add(pixels: Uint8ClampedArray) {
+      return gif.encode({ data: pixels, width, height, delay: delayMs })
+    },
     finish: async () => new Uint8Array(await gif.flush()),
   }
 }
@@ -110,14 +114,17 @@ function* rgbaFrames({ file, width, height }: EncodeSample) {
       'The RGBA file must contain one or more complete frames',
     )
   }
+
   const handle = openSync(file, 'r')
 
   try {
     for (let index = 0; index < count; index++) {
       const pixels = new Uint8ClampedArray(length)
+
       if (readSync(handle, pixels, 0, length, index * length) !== length) {
         throw new Error(`Short read on frame ${index}`)
       }
+
       yield { pixels, delayMs }
     }
   } finally {
@@ -135,17 +142,21 @@ function callWorker(
       worker.off('error', onError)
       worker.off('exit', onExit)
     }
+
     function onError(error: Error) {
       cleanup()
       reject(error)
     }
+
     function onExit(code: number) {
       onError(new Error(`Encoding worker exited with code ${code}`))
     }
+
     function onMessage(reply: Uint8Array<ArrayBuffer> | null) {
       cleanup()
       resolve(reply)
     }
+
     worker.once('message', onMessage)
     worker.once('error', onError)
     worker.once('exit', onExit)
@@ -178,6 +189,7 @@ export async function encodeSample(config: EncodeSample) {
   }
 
   const frames = rgbaFrames(config)
+
   if (library === 'gifkit' || library === 'gifkit-delta') {
     const options = {
       width,
@@ -185,14 +197,17 @@ export async function encodeSample(config: EncodeSample) {
       loop: 0,
       frameOptimization: library === 'gifkit-delta' ? 'opaque-delta' : 'none',
     } satisfies import('../src/index').GifEncoderOptions
+
     if (workers === 0) {
       const {
         GifEncoder,
       }: typeof import('../src/index') = require('@ntnyq/gifkit')
       const gif = new GifEncoder(options)
+
       for (const frame of frames) {
         gif.addFrame(frame.pixels, frame)
       }
+
       return gif.finish()
     }
 
@@ -204,8 +219,9 @@ export async function encodeSample(config: EncodeSample) {
       ...options,
       workerCount: workers,
       inputOwnership: 'transfer',
-      createWorker: () =>
-        new Worker(new URL(import.meta.url), { workerData: config }),
+      createWorker() {
+        return new Worker(new URL(import.meta.url), { workerData: config })
+      },
     })
   }
 
@@ -227,6 +243,7 @@ export async function encodeSample(config: EncodeSample) {
         await callWorker(worker, pixels)
       }
     }
+
     const bytes = await callWorker(worker, null)
 
     assert.ok(bytes, 'Encoding worker returned no GIF')
@@ -269,6 +286,7 @@ function serveSample(port: MessagePort, config: EncodeSample) {
       port.postMessage(null)
     } else {
       const bytes = await gif.finish()
+
       port.postMessage(bytes, [bytes.buffer])
     }
   })

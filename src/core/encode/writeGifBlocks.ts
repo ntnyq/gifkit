@@ -19,7 +19,7 @@ export function tableBits(palette: GifPalette): number {
  * @param offset - Position of the low byte
  * @param value - Validated unsigned 16-bit value
  */
-function writeWord(bytes: Uint8Array, offset: number, value: number): void {
+function writeWord(bytes: Uint8Array, offset: number, value: number) {
   bytes[offset] = value & 255
   bytes[offset + 1] = value >>> 8
 }

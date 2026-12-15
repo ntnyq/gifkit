@@ -119,7 +119,7 @@ export const {
  * serveGifWorker(self) // Run inside the worker entry module to accept GIF jobs.
  * ```
  */
-export function serveGifWorker(scope: GifWorkerScope): void {
+export function serveGifWorker(scope: GifWorkerScope) {
   serveGifWorkerJob(
     handler =>
       scope.addEventListener('message', event =>

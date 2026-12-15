@@ -23,7 +23,12 @@ function mockCanvas(width: number, height: number) {
     getContext: vi.fn<() => typeof context>(() => context),
   }
 
-  return { canvas, drawImage, getImageData, pixels }
+  return {
+    canvas,
+    drawImage,
+    getImageData,
+    pixels,
+  }
 }
 
 function stubOffscreenCanvas(canvas: ReturnType<typeof mockCanvas>['canvas']) {
@@ -250,7 +255,9 @@ it('closes a decoded ImageBitmap when a 2D context is unavailable', async () => 
 
   vi.stubGlobal('createImageBitmap', async () => bitmap)
   vi.stubGlobal('OffscreenCanvas', function () {
-    return { getContext: () => null }
+    return {
+      getContext: () => null,
+    }
   })
 
   await expect(readGifImage(new Blob(['image']))).rejects.toThrow(

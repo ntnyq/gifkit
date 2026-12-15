@@ -54,7 +54,7 @@ async function checkCanvas() {
     workerCount: 4,
     createWorker: () => new GifWorker(),
     inputOwnership: 'transfer',
-    onProgress: ({ completedFrames }) => {
+    onProgress({ completedFrames }) {
       check(completedFrames === lastProgress + 1, 'Unexpected progress order')
       lastProgress = completedFrames
     },
@@ -125,7 +125,12 @@ async function checkCanvas() {
     decoder.close()
   }
 
-  return { frames: totalFrames, encodeMs, workerMs, bytes: parallel.length }
+  return {
+    frames: totalFrames,
+    encodeMs,
+    workerMs,
+    bytes: parallel.length,
+  }
 }
 
 async function checkBrowserImages() {

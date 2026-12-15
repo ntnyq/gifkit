@@ -1,7 +1,9 @@
 import type { GifDither, GifSize } from '../../types/gif'
 
 /**
- * Error diffusion kernels. Each neighbor is a horizontal offset, vertical offset and integer weight.
+ * Error diffusion kernels. Each neighbor gives column and row offsets in
+ * pixels and an integer weight. Its share of the error is the weight divided
+ * by the kernel's divisor.
  */
 const KERNELS = {
   /**
@@ -55,8 +57,8 @@ const KERNELS = {
 /**
  * Creates rolling error storage for left-to-right, top-to-bottom pixel processing
  * @param algorithm - Error diffusion kernel, or `'none'` to disable diffusion
- * @param size - Image width and height in pixels
- * @param channels - Number of independent channels per pixel
+ * @param size - Image dimensions. The width sets the number of pixels per row.
+ * @param channels - Independent samples per pixel, one for alpha or three for RGB
  * @returns Operations to consume and distribute per-channel error, or `undefined` when disabled
  *
  * @example
@@ -69,7 +71,7 @@ const KERNELS = {
  */
 export function createDither(
   algorithm: GifDither,
-  { width, height }: GifSize,
+  { width }: GifSize,
   channels: number,
 ) {
   if (algorithm === 'none') {
@@ -77,9 +79,18 @@ export function createDither(
   }
 
   const { divisor, neighbors } = KERNELS[algorithm]
-  const stride = width * channels
-  // Kernels reach at most two rows ahead, so three rows can be reused as a ring.
+  // Two padding pixels on either side absorb off-image writes. Only real
+  // pixels are read, and rows beyond the bottom are never consumed.
+  const stride = (width + 4) * channels
   const errors = new Float32Array(stride * 3)
+  // Kernels reach at most two rows ahead. Precompute offsets for each of
+  // the three possible current rows, including the two left padding pixels.
+  const offsets = [0, 1, 2].map(row =>
+    neighbors.map(
+      ([dx, dy]) => ((row + dy) % 3) * stride + (dx + 2) * channels,
+    ),
+  )
+  const weights = neighbors.map(([, , weight]) => weight)
 
   return {
     /**
@@ -91,7 +102,7 @@ export function createDither(
      * @returns The adjusted sample, rounded and clamped to 0 through 255
      */
     apply(x: number, y: number, channel: number, value: number) {
-      const index = (y % 3) * stride + x * channels + channel
+      const index = (y % 3) * stride + (x + 2) * channels + channel
       const adjusted = Math.max(
         0,
         Math.min(255, Math.round(value + errors[index]!)),
@@ -102,7 +113,8 @@ export function createDither(
       return adjusted
     },
     /**
-     * Adds weighted error to unprocessed neighbors inside the image
+     * Adds weighted error to future samples. Writes outside the image
+     * land in padding or rows that will no longer be read.
      * @param x - Zero-based source column
      * @param y - Zero-based source row
      * @param channel - Zero-based channel index
@@ -110,16 +122,11 @@ export function createDither(
      */
     spread(x: number, y: number, channel: number, error: number) {
       const step = error / divisor
+      const row = offsets[y % 3]!
+      const start = x * channels + channel
 
-      for (const [dx, dy, weight] of neighbors) {
-        const nextX = x + dx
-        const nextY = y + dy
-
-        if (nextX >= 0 && nextX < width && nextY < height) {
-          const index = (nextY % 3) * stride + nextX * channels + channel
-
-          errors[index]! += step * weight
-        }
+      for (let i = 0; i < row.length; i++) {
+        errors[start + row[i]!]! += step * weights[i]!
       }
     },
   }

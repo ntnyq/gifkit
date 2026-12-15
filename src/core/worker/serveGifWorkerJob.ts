@@ -26,13 +26,13 @@ import type { WorkerReply, WorkerRequest } from './protocol'
 export function serveGifWorkerJob(
   listen: (handler: (request: WorkerRequest) => void) => void,
   send: (reply: WorkerReply, transfer: ArrayBuffer[]) => void,
-): void {
+) {
   let encoder: GifFrameEncoder | undefined
   let gif: GifEncoder | undefined
   let chunks: Generator<GifBytes, void> | undefined
   let frames: Generator<GifDecodedFrame, void> | undefined
 
-  function respondWithChunk(): void {
+  function respondWithChunk() {
     const chunk = chunks?.next()
 
     if (!chunk || chunk.done) {

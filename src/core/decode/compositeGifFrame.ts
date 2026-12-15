@@ -67,7 +67,7 @@ export function drawGifImage(
   colors: Uint8Array,
   indices: Uint8Array,
   patch: boolean,
-): void {
+) {
   const { width, height, left, top } = info.rect
   const x = patch ? 0 : left
   const y = patch ? 0 : top

@@ -21,7 +21,7 @@ export function checkInteger(
   min: number,
   max: number,
   name: string,
-): void {
+) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new RangeError(`${name} must be an integer between ${min} and ${max}`)
   }
@@ -62,7 +62,7 @@ export function gifArea(size: GifSize): number {
  * @param rect - Frame offset and dimensions in pixels
  * @param canvas - Logical canvas dimensions in pixels
  */
-export function checkGifRect(rect: GifRect, canvas: GifSize): void {
+export function checkGifRect(rect: GifRect, canvas: GifSize) {
   gifArea(rect)
   checkInteger(rect.left, 0, canvas.width - rect.width, 'left')
   checkInteger(rect.top, 0, canvas.height - rect.height, 'top')

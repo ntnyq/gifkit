@@ -160,5 +160,8 @@ export function planHybridPalette(patches: Iterable<Patch>, maxColors: number) {
     }
   }
 
-  return { palette, remap }
+  return {
+    palette,
+    remap,
+  }
 }

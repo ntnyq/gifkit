@@ -32,7 +32,7 @@ export async function writeGif(
   frames: GifFrameSource,
   options: GifEncoderOptions,
   writeChunk: GifChunkWriter,
-): Promise<void> {
+) {
   const settings = snapshotEncoderOptions(options)
   const header = writeGifHeader(settings)
   const encoder = new GifFrameEncoder(settings)

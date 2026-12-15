@@ -7,9 +7,9 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-## Encoding stages
+## Encoding and decoding stages
 
-Run the Vitest stage benchmarks with a single PNG and its actual dimensions. The suite measures palette quantization, palette mapping, and indexed frame encoding.
+Run the Vitest stage benchmarks with a single PNG and its actual dimensions. The suite measures palette quantization, GIF palette mapping with and without Floyd-Steinberg dithering, standalone RGB mapping, indexed frame encoding, and decoding the encoded frame to RGBA.
 
 ```sh
 GIFKIT_BENCH_PNG=/path/to/gifenc/test/fixtures/baboon.png \
@@ -33,6 +33,54 @@ Set both `GIFKIT_BENCH_BASELINES` and `GIFKIT_BENCH_RGBA` to enable the comparis
 With fully opaque input, set `GIFKIT_BENCH_OPAQUE_DELTA=1` to include `gifkit-delta`. Set `GIFKIT_BENCH_TWO_PASS=1` to include the `gifkit-hybrid` and `gifkit-shared` strategies. `GIFKIT_BENCH_SHARED_COLORS` sets the shared strategy's palette budget and defaults to 255. In the one-worker comparison, each two-pass strategy reads the input twice inside the worker and transfers the completed GIF back to the caller. [Encoder options](../docs/encode.md#encodegiftwopass)
 
 ## Recorded results
+
+### December 15, 2026 · Palette mapping and decoding
+
+Both builds ran on an Apple M5 Pro with macOS 27.2.1, Node.js 26.13.1, pnpm 12.28.0 and FFmpeg 9.1. The baseline was [`045c465`](https://github.com/ntnyq/gifkit/commit/045c465). Both builds used the same expanded [stage suite](./stages.bench.ts) and the 512 × 512 `baboon.png` from the [pinned gifenc checkout](#upstream-compatibility).
+
+Times are arithmetic means of 100 runs per stage with warmup disabled. Negative changes indicate less time. Each mapping stage uses a precomputed palette. The standalone measurement uses `quantize(pixels, 256, { format: 'rgb444' })`. Decoding uses the GIF produced by the indexed encoding stage.
+
+| Stage                              | Baseline | Optimized | Time change |
+| ---------------------------------- | -------: | --------: | ----------: |
+| Quantize RGBA                      |  3.34 ms |   3.23 ms |       −3.5% |
+| Map pixels to GIF palette          | 14.22 ms |   8.76 ms |      −38.4% |
+| Map with Floyd-Steinberg dithering | 41.07 ms |  18.44 ms |      −55.1% |
+| Apply standalone RGB palette       | 80.76 ms |   9.57 ms |      −88.1% |
+| Encode indexed frame               |  3.46 ms |   3.55 ms |       +2.5% |
+| Decode indexed frame to RGBA       |  2.23 ms |   2.00 ms |      −10.5% |
+
+### December 15, 2026 · Encoding a moving crop
+
+The following commands generate 14 opaque 350 × 262 frames from the same PNG. Each frame moves the crop eight pixels to the right. Install the comparison packages as shown in [Encoding comparison](#encoding-comparison).
+
+```sh
+sample=$(mktemp -d)
+ffmpeg -v error -loop 1 -i /path/to/gifenc/test/fixtures/baboon.png \
+  -vf 'crop=350:262:8*n:100' -frames:v 14 -pix_fmt rgba -f rawvideo "$sample/pan.rgba"
+GIFKIT_BENCH_BASELINES=/path/to/baselines GIFKIT_BENCH_RGBA="$sample/pan.rgba" \
+  GIFKIT_BENCH_WIDTH=350 GIFKIT_BENCH_HEIGHT=262 GIFKIT_BENCH_RUNS=5 \
+  GIFKIT_BENCH_OPAQUE_DELTA=1 GIFKIT_BENCH_TWO_PASS=1 pnpm bench encode
+```
+
+Each time is the mean of five runs, including input reads, GIF output in memory and, where applicable, worker startup and transfers. Dithering was disabled. The shared palette used up to 255 colors. The two rightmost columns apply to both builds of each gifkit strategy. For each strategy, the GIF from the optimized build matched the baseline byte for byte.
+
+| Encoder       | Main thread, baseline | Main thread, optimized | One worker, baseline | One worker, optimized | GIF bytes | RGB PSNR |
+| ------------- | --------------------: | ---------------------: | -------------------: | --------------------: | --------: | -------: |
+| gifkit        |             166.88 ms |              112.49 ms |            195.06 ms |             142.58 ms | 1,238,834 | 33.42 dB |
+| gifkit-delta  |             161.98 ms |              107.58 ms |            212.34 ms |             146.72 ms | 1,238,834 | 33.42 dB |
+| gifkit-hybrid |             301.31 ms |              193.38 ms |            445.52 ms |             227.39 ms | 1,238,834 | 33.42 dB |
+| gifkit-shared |              88.76 ms |               82.70 ms |            153.18 ms |             122.43 ms | 1,206,570 | 33.28 dB |
+
+The default encoder took **32.6% less time on the main thread** and **26.9% less time with one worker**. The baseline hybrid worker timing had a relative margin of error of ±23.2%, the largest in this comparison.
+
+The same benchmark run with the optimized build measured the following reference encoders.
+
+| Encoder          | Main thread |  One worker | GIF bytes | RGB PSNR |
+| ---------------- | ----------: | ----------: | --------: | -------: |
+| gifenc 1.0.3     | 3,611.34 ms | 3,487.61 ms | 1,134,474 | 32.71 dB |
+| modern-gif 2.1.0 |   628.33 ms |   592.86 ms | 1,218,708 | 32.15 dB |
+
+### December 9, 2026 · Earlier animation samples
 
 Measured on December 9, 2026 on an Apple M5 Pro with Node.js 26.13.1, FFmpeg 9.1, gifenc 1.0.3, and modern-gif 2.1.0. Each sample reused the external RGBA input from the previous comparison. All encoders ran with dithering disabled. Times are medians of five runs, including input reads and returning the GIF in memory. Worker timings include setup and transfers. The shared strategy used up to 255 colors for the first two samples and 127 for full-frame motion.
 
@@ -61,9 +109,7 @@ Hybrid reduced the fixed-background GIF by **48.5%** compared with `gifkit-delta
 
 Shared produced GIFs **12.6%** and **16.7%** smaller than modern-gif for the X animation and full-frame motion, respectively, with higher RGB PSNR. Shared also gave the smallest fixed-background GIF, at 70.46 dB versus exact pixels with hybrid.
 
-On the 512 × 512 baboon fixture, the stage medians over 100 iterations were 3.08 ms for quantization, 13.81 ms for palette mapping, and 3.35 ms for indexed frame encoding.
-
-### Where the bytes go
+#### Where the bytes go
 
 - On the fixed-background sample, gifkit's delta mode wrote rectangles covering 4.25% of the full frame area on average, compared with modern-gif's 6.83%. Hybrid reduced gifkit's color tables from 29,184 to 1,536 bytes while keeping the 26,899-byte LZW payload the same size. The source contains 353 colors across the animation, so the shared strategy quantized some source colors to fit one table. [modern-gif cropping](https://github.com/qq15725/modern-gif/blob/ffb86f0384d58f14a4245aabf83873f253fa76b3/src/transformers/CropIndexedFrame.ts)
 - **Against gifenc**, both defaults encode full frames. On the X animation and full-frame motion samples, the color tables took exactly the same space and nearly all of the size difference came from the compressed color indices. Feeding the same indices and minimum code size to both LZW encoders produced equal payload sizes on all three samples. On the fixed-background sample, approximately 70% of the default size difference came from gifkit's larger color tables. gifkit preserved every source pixel in that sample.

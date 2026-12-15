@@ -203,5 +203,8 @@ export function createLzwEncoder() {
     return bits + width <= maxBits
   }
 
-  return { encode, fits }
+  return {
+    encode,
+    fits,
+  }
 }

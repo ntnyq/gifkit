@@ -137,7 +137,7 @@ export class GifFrameEncoder {
    * console.log(first[0]?.[0], next[0]?.[0]) // => 33 33
    * ```
    */
-  reset(): void {
+  reset() {
     this.isFirstFrame = true
     this.nextDelay = createFrameDelay()
   }

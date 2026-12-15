@@ -6,7 +6,7 @@ import { readRgba } from '../tests/upstream/ffmpeg'
 const fixture = process.env['GIFKIT_BENCH_PNG']
 
 test.skipIf(!fixture)(
-  'GIF encoding stages',
+  'GIF encoding and decoding stages',
   { timeout: 0 },
   async ({ bench }) => {
     const width = Number(process.env['GIFKIT_BENCH_WIDTH'])
@@ -26,7 +26,12 @@ test.skipIf(!fixture)(
       GifEncoder,
     }: typeof import('../src/index') = require('@ntnyq/gifkit')
     const {
+      decodeGifFrame,
+    }: typeof import('../src/decode') = require('@ntnyq/gifkit/decode')
+    const {
+      applyPalette,
       mapGifPalette,
+      quantize,
       quantizeGifPalette,
     }: typeof import('../src/palette') = require('@ntnyq/gifkit/palette')
     const frames = readRgba(fixture, width, height)
@@ -63,5 +68,24 @@ test.skipIf(!fixture)(
     }).run(options)
 
     assert.ok(bytes?.length)
+    const encoded = bytes
+
+    await bench('Decode indexed frame to RGBA', () => {
+      decodeGifFrame(encoded, 0)
+    }).run(options)
+
+    await bench('Map with Floyd-Steinberg dithering', () => {
+      mapGifPalette(pixels, palette, {
+        width,
+        height,
+        colorDither: 'floyd-steinberg',
+      })
+    }).run(options)
+
+    const rgb = quantize(pixels, 256, { format: 'rgb444' })
+
+    await bench('Apply standalone RGB palette', () => {
+      applyPalette(pixels, rgb, 'rgb444')
+    }).run(options)
   },
 )

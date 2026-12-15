@@ -128,10 +128,15 @@ function createExactPaletteFinder() {
     if (transparent) {
       colors.fill(0, size * 3)
 
-      return { colors, transparentIndex: size }
+      return {
+        colors,
+        transparentIndex: size,
+      }
     }
 
-    return { colors }
+    return {
+      colors,
+    }
   }
 }
 

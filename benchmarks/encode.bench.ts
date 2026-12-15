@@ -20,9 +20,11 @@ const libraries: Library[] = ['gifkit', 'gifenc', 'modern-gif']
 if (process.env['GIFKIT_BENCH_OPAQUE_DELTA'] === '1') {
   libraries.push('gifkit-delta')
 }
+
 if (process.env['GIFKIT_BENCH_TWO_PASS'] === '1') {
   libraries.push('gifkit-hybrid', 'gifkit-shared')
 }
+
 const program = fileURLToPath(new URL('./encode-sample.ts', import.meta.url))
 
 async function measureQuality(
@@ -45,13 +47,16 @@ async function measureQuality(
   try {
     for await (const pixels of readRgba(output, width, height, gifInput)) {
       const reference = await source.next()
+
       assert.ok(!reference.done)
       const difference = compareRgba(reference.value, pixels)
+
       assert.equal(difference.alphaMismatches, 0)
       error += difference.squaredError
       opaquePixels += difference.opaque
       frames++
     }
+
     assert.equal((await source.next()).done, true)
   } finally {
     await source.return()
@@ -81,17 +86,20 @@ async function measureQuality(
     assert.equal(block.info.delayMs, 80)
     imageCount++
     imagePixels += block.info.rect.width * block.info.rect.height
+
     if (block.colors !== globalColors) {
       paletteBytes += block.colors.length
     }
 
     // Count compressed payload only. Sub-block length bytes and terminators are framing overhead.
     let offset = block.dataOffset
+
     for (let length = data[offset++]!; length !== 0; length = data[offset++]!) {
       lzwBytes += length
       offset += length
     }
   }
+
   assert.equal(imageCount, frames)
   assert.equal(loop, 0)
 
@@ -111,6 +119,7 @@ async function measureQuality(
 for (const workers of [0, 1] as const) {
   const testName =
     workers === 0 ? 'Encode on the main thread' : 'Encode with one worker'
+
   test.skipIf(!baselineDir && !sample)(
     testName,
     { timeout: 0 },
@@ -121,6 +130,7 @@ for (const workers of [0, 1] as const) {
       const sharedColors = Number(
         process.env['GIFKIT_BENCH_SHARED_COLORS'] ?? '255',
       )
+
       assert.ok(
         baselineDir &&
           sample &&
@@ -151,11 +161,14 @@ for (const workers of [0, 1] as const) {
           await encodeSample(config)
         }),
       )
+
       await bench.compare(...encoders, { iterations, time: 0, warmup: false })
 
       const scratch = await mkdtemp(join(tmpdir(), 'gifkit-bench-'))
+
       try {
         const results = []
+
         for (const config of samples) {
           const output = join(scratch, `${config.library}.gif`)
           // Peak RSS belongs to the process, so each encoder gets a fresh process.
@@ -166,12 +179,14 @@ for (const workers of [0, 1] as const) {
               { encoding: 'utf8' },
             ),
           )
+
           results.push({
             library: config.library,
             peakMiB: Number(peakMiB.toFixed(1)),
             ...(await measureQuality(output, config)),
           })
         }
+
         console.log(testName)
         console.table(results)
       } finally {

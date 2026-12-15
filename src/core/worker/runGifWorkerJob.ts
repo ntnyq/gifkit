@@ -171,7 +171,10 @@ function prepareInput<Bytes extends Uint8Array | Uint8ClampedArray>(
 
   if (buffer instanceof ArrayBuffer) {
     if (transferInput && canTransfer(buffer)) {
-      return { bytes, transfer: [buffer] }
+      return {
+        bytes,
+        transfer: [buffer],
+      }
     }
 
     if (
@@ -179,13 +182,19 @@ function prepareInput<Bytes extends Uint8Array | Uint8ClampedArray>(
       byteOffset === 0 &&
       byteLength === buffer.byteLength
     ) {
-      return { bytes, transfer: [] }
+      return {
+        bytes,
+        transfer: [],
+      }
     }
   }
 
   const copy = new Uint8Array(bytes)
 
-  return { bytes: copy, transfer: [copy.buffer] }
+  return {
+    bytes: copy,
+    transfer: [copy.buffer],
+  }
 }
 
 /**
@@ -216,7 +225,10 @@ export function createWorkerJobs<Handle>(
         canTransfer,
       )
 
-      return { frame: { ...frame, pixels: bytes }, transfer }
+      return {
+        frame: { ...frame, pixels: bytes },
+        transfer,
+      }
     }
 
     const { bytes, transfer } = prepareInput(
@@ -225,7 +237,10 @@ export function createWorkerJobs<Handle>(
       canTransfer,
     )
 
-    return { frame: { ...frame, indices: bytes }, transfer }
+    return {
+      frame: { ...frame, indices: bytes },
+      transfer,
+    }
   }
 
   function writeGifJob(
@@ -287,15 +302,15 @@ export function createWorkerJobs<Handle>(
     let headerWritten = output === 'gif'
     let pendingInput: Promise<void> | undefined
 
-    function failJob(error: unknown): void {
+    function failJob(error: unknown) {
       controller.abort(error)
     }
 
-    function abortJob(): void {
+    function abortJob() {
       failJob(signal?.reason)
     }
 
-    function startFrame(inputFrame: GifFrame): void {
+    function startFrame(inputFrame: GifFrame) {
       let worker = idleWorkers.pop()
       const isNewWorker = !worker
 
@@ -322,11 +337,11 @@ export function createWorkerJobs<Handle>(
       )
 
       // A frame can fail while the job is waiting for input, the sink, or an earlier worker.
-      void reply.catch(failJob)
+      reply.catch(failJob)
       queue.push({ worker, reply })
     }
 
-    async function readNextFrame(): Promise<void> {
+    async function readNextFrame() {
       const next = await abortable(jobSignal, () => input.next())
 
       jobSignal.throwIfAborted()
@@ -350,7 +365,7 @@ export function createWorkerJobs<Handle>(
       while (true) {
         if (!done && !pendingInput && queue.length < limit) {
           pendingInput = readNextFrame()
-          void pendingInput.catch(failJob)
+          pendingInput.catch(failJob)
         }
 
         const head = queue[0]
@@ -428,6 +443,7 @@ export function createWorkerJobs<Handle>(
       }
     } catch (error) {
       failJob(error)
+
       throw error
     } finally {
       signal?.removeEventListener('abort', abortJob)
@@ -439,7 +455,7 @@ export function createWorkerJobs<Handle>(
       if (!done) {
         // An async source can still have a pending next() after cancellation.
         try {
-          void Promise.resolve(input.return?.()).catch(() => {})
+          Promise.resolve(input.return?.()).catch(() => {})
         } catch {
           // Preserve the job failure if closing the upstream source also fails.
         }
@@ -451,7 +467,7 @@ export function createWorkerJobs<Handle>(
     frames: GifFrameSource,
     options: GifWorkerEncodeOptions<Handle>,
     writeChunk: GifChunkWriter,
-  ): Promise<void> {
+  ) {
     return writeGifJob(frames, options, writeChunk)
   }
 
@@ -527,5 +543,9 @@ export function createWorkerJobs<Handle>(
     }
   }
 
-  return { encodeGifInWorker, writeGifInWorker, decodeGifFramesInWorker }
+  return {
+    encodeGifInWorker,
+    writeGifInWorker,
+    decodeGifFramesInWorker,
+  }
 }

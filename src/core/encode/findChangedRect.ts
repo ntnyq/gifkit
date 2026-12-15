@@ -78,7 +78,10 @@ export function findChangedRect(
 
   const rect = { left, top, width: right - left + 1, height: bottom - top + 1 }
 
-  return { rect, hasUnchangedPixels: changed < rect.width * rect.height }
+  return {
+    rect,
+    hasUnchangedPixels: changed < rect.width * rect.height,
+  }
 }
 
 /**
@@ -91,7 +94,7 @@ export function maskUnchangedPixels(
   stride: number,
   transparentIndex: number,
   output: Uint8Array,
-): void {
+) {
   let target = 0
 
   for (let row = 0; row < height; row++) {

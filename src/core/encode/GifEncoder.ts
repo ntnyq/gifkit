@@ -55,7 +55,7 @@ export class GifEncoder {
    * pixels.fill(0) // The encoded frame retains its original red pixel.
    * ```
    */
-  addFrame(pixels: GifRgbaPixels, options?: GifFrameOptions): void {
+  addFrame(pixels: GifRgbaPixels, options?: GifFrameOptions) {
     this.checkOpen()
 
     for (const chunk of this.encoder.encode({ ...options, pixels })) {
@@ -80,7 +80,7 @@ export class GifEncoder {
    * const bytes = encoder.finish() // A GIF with one red pixel.
    * ```
    */
-  addIndexedFrame(frame: GifIndexedFrame): void {
+  addIndexedFrame(frame: GifIndexedFrame) {
     this.checkOpen()
 
     for (const chunk of this.encoder.encode(frame)) {
@@ -135,13 +135,13 @@ export class GifEncoder {
    * const second = encoder.finish() // The second GIF contains one blue frame.
    * ```
    */
-  reset(): void {
+  reset() {
     this.encoder.reset()
     this.chunks = [this.header]
     this.finished = undefined
   }
 
-  private checkOpen(): void {
+  private checkOpen() {
     if (this.finished) {
       throw new Error(
         'The GIF is finished. Call reset() before adding another frame',

@@ -31,7 +31,11 @@ beforeAll(async () => {
     entry: { adapter: entry },
     logLevel: 'silent',
     outDir: directory,
-    outExtensions: () => ({ js: '.mjs' }),
+    outExtensions() {
+      return {
+        js: '.mjs',
+      }
+    },
     platform: 'node',
   })
   const adapter = pathToFileURL(join(directory, 'adapter.mjs')).href
@@ -71,7 +75,10 @@ it('matches synchronous transparent cropping and tint through streaming and para
     Uint8Array.of(...clear, ...partial),
     Uint8Array.of(...partial, ...clear),
     new Uint8Array(8),
-  ].map(pixels => ({ pixels, delayMs: 1000 / 30 }))
+  ].map(pixels => ({
+    pixels,
+    delayMs: 1000 / 30,
+  }))
   const options = {
     width: 2,
     height: 1,
@@ -118,8 +125,9 @@ it('writes parallel frames in order and retains the caller buffers by default', 
     height: 1,
     workerCount: 2,
     createWorker,
-    onProgress: ({ completedFrames, totalFrames }) =>
-      progress.push([completedFrames, totalFrames!]),
+    onProgress({ completedFrames, totalFrames }) {
+      return progress.push([completedFrames, totalFrames!])
+    },
   })
 
   expect(
@@ -336,7 +344,10 @@ it('cancels a worker even when the frame source is waiting for more data', async
           closed = true
           received.resolve({ done: true, value: undefined })
 
-          return { done: true, value: undefined }
+          return {
+            done: true,
+            value: undefined,
+          }
         },
       }
     },
@@ -381,7 +392,10 @@ it('rejects on a parallel worker error while the frame source is waiting', async
           closed = true
           received.resolve({ done: true, value: undefined })
 
-          return { done: true, value: undefined }
+          return {
+            done: true,
+            value: undefined,
+          }
         },
       }
     },

@@ -24,5 +24,9 @@ export function createWebWorkerPair() {
     terminate,
   }
 
-  return { scope: port2, worker, terminate }
+  return {
+    scope: port2,
+    worker,
+    terminate,
+  }
 }

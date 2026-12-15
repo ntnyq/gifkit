@@ -93,5 +93,9 @@ export function compareRgba(
     }
   }
 
-  return { opaque, alphaMismatches, squaredError }
+  return {
+    opaque,
+    alphaMismatches,
+    squaredError,
+  }
 }

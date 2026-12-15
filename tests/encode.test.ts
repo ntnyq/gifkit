@@ -345,7 +345,10 @@ it.each([false, true])(
         ...blue,
         ...blue,
       ]),
-    ].map((pixels, index) => ({ pixels, delayMs: (index + 1) * 20 }))
+    ].map((pixels, index) => ({
+      pixels,
+      delayMs: (index + 1) * 20,
+    }))
     const options = {
       width: 3,
       height: 3,

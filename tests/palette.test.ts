@@ -244,7 +244,60 @@ it.each(['floyd-steinberg', 'atkinson', 'stucki'] as const)(
   },
 )
 
-it('keeps palette lookups exact when close RGB keys share a cache cell', () => {
+it.each([
+  ['floyd-steinberg', '1212002102020210'],
+  ['atkinson', '1120020211200212'],
+  ['stucki', '1020120121020021'],
+] as const)(
+  'discards %s errors outside narrow rows when reusing error buffers',
+  (algorithm, expected) => {
+    const pixels = Uint8Array.from({ length: 2 * 8 * 4 }, (_, i) =>
+      i % 4 === 3 ? 150 : (i * 73 + 89) % 256,
+    )
+    const palette = {
+      colors: Uint8Array.of(0, 0, 0, 255, 255, 255, 0, 0, 0),
+      transparentIndex: 2,
+    }
+    const indices = mapGifPalette(pixels, palette, {
+      width: 2,
+      height: 8,
+      colorDither: algorithm,
+      alphaDither: algorithm,
+    })
+
+    expect(indices.join('')).toBe(expected)
+  },
+)
+
+it('keeps the lowest opaque index for ties at color cell boundaries', () => {
+  const pixels = Uint8Array.of(32, 16, 32, 255, 33, 16, 32, 255, 32, 16, 32, 0)
+  const palette = {
+    colors: Uint8Array.of(32, 16, 32, 31, 16, 32, 33, 16, 32, 31, 16, 32),
+    transparentIndex: 0,
+  }
+
+  expect(mapGifPalette(pixels, palette, { width: 3, height: 1 })).toEqual(
+    Uint8Array.of(1, 2, 0),
+  )
+})
+
+it('preserves fractional RGB distances after mapping many distinct colors', () => {
+  const palette: PaletteColor[] = [
+    [10.9, 0, 0],
+    [10, 0, 0],
+    ...Array.from({ length: 6 }, (_, index) => [255, index, 255] as const),
+  ]
+  const pixels = new Uint8Array(4097 * 4)
+
+  for (let i = 0; i < 4096; i++) {
+    pixels.set([i >>> 8, i & 255, 127, 255], i * 4)
+  }
+
+  pixels.set([10, 0, 0, 255], 4096 * 4)
+  expect(applyPalette(pixels, palette).at(-1)).toBe(1)
+})
+
+it('matches full palette scans with both GIF and standalone RGB distances', () => {
   let random = 452845
 
   function byte() {
@@ -259,17 +312,30 @@ it('keeps palette lookups exact when close RGB keys share a cache cell', () => {
   )
   const actual = mapGifPalette(pixels, { colors }, { width: 96, height: 32 })
   const expectedIndices = new Uint8Array(actual.length)
+  const palette = Array.from({ length: 256 }, (_, index) => {
+    const offset = index * 3
+
+    return [colors[offset]!, colors[offset + 1]!, colors[offset + 2]!] as const
+  })
+  const expectedRgb = new Uint8Array(actual.length)
 
   for (let index = 0; index < actual.length; index++) {
     const pixel = index * 4
     let expected = 0
     let best = Infinity
+    let bestRgb = Infinity
 
     for (let entry = 0; entry < colors.length; entry += 3) {
       const dr = pixels[pixel]! - colors[entry]!
       const dg = pixels[pixel + 1]! - colors[entry + 1]!
       const db = pixels[pixel + 2]! - colors[entry + 2]!
       const error = 2 * dr * dr + 3 * dg * dg + db * db
+      const rgb = dr * dr + dg * dg + db * db
+
+      if (rgb < bestRgb) {
+        expectedRgb[index] = entry / 3
+        bestRgb = rgb
+      }
 
       if (error < best) {
         expected = entry / 3
@@ -281,4 +347,5 @@ it('keeps palette lookups exact when close RGB keys share a cache cell', () => {
   }
 
   expect(actual).toEqual(expectedIndices)
+  expect(applyPalette(pixels, palette)).toEqual(expectedRgb)
 })

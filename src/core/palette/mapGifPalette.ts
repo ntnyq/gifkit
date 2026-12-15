@@ -5,67 +5,13 @@ import {
   paletteSize,
   resolveColorOptions,
 } from '../../utils/validation'
+import { createColorSearch } from './createColorSearch'
 import { createDither } from './ditherPixels'
 import { flattenChannel } from './quantizeGifPalette'
 
 /**
- * Node in the palette's RGB search tree
- */
-interface ColorNode {
-  /**
-   * Index in the original palette
-   */
-  color: number
-  /**
-   * RGB channel used for the split, with red at 0 and blue at 2
-   */
-  axis: number
-  /**
-   * Child on the lower side of the split channel
-   */
-  left: ColorNode | undefined
-  /**
-   * Child on the upper side of the split channel
-   */
-  right: ColorNode | undefined
-}
-
-/**
- * Red, green and blue weights for squared color distance
- */
-const CHANNEL_WEIGHTS = [2, 3, 1]
-
-/**
- * Builds a balanced search tree by taking the median on successive RGB axes
- * @param colors - Palette as packed RGB triplets
- * @param entries - Candidate indices, sorted in place at this level
- * @param depth - Current depth, which selects the split channel
- * @returns The root of this subtree, or `undefined` when no entries remain
- */
-function buildColorTree(
-  colors: Uint8Array,
-  entries: number[],
-  depth = 0,
-): ColorNode | undefined {
-  if (entries.length === 0) {
-    return
-  }
-
-  const axis = depth % 3
-
-  entries.sort((a, b) => colors[a * 3 + axis]! - colors[b * 3 + axis]!)
-  const middle = entries.length >>> 1
-
-  return {
-    color: entries[middle]!,
-    axis,
-    left: buildColorTree(colors, entries.slice(0, middle), depth + 1),
-    right: buildColorTree(colors, entries.slice(middle + 1), depth + 1),
-  }
-}
-
-/**
- * Creates a mapper that reuses exact-color and RGB565 candidate caches for an unchanged palette object
+ * Reuses exact RGB matches and candidate lists across frames with the same palette.
+ * Pass a new palette object whenever its colors or transparent index change.
  * @returns A mapper that writes indices into the caller-provided output buffer
  *
  * @example
@@ -82,13 +28,32 @@ function buildColorTree(
 export function createPaletteMapper() {
   const cacheKeys = new Int32Array(32768)
   const cacheValues = new Uint8Array(32768)
-  const cellStart = new Int32Array(65536)
-  const cellSize = new Uint16Array(65536)
-  const candidates: number[] = []
+  const search = createColorSearch('gif')
   let previousPalette: GifPalette | undefined
-  let tree: ColorNode | undefined
-  let nearest = 0
-  let distance = Infinity
+
+  /**
+   * Reuses a cached match only when the full RGB key matches the requested color.
+   * @param red - Red channel byte after any blending and dithering
+   * @param green - Green channel byte after any blending and dithering
+   * @param blue - Blue channel byte after any blending and dithering
+   * @returns Index of the nearest opaque palette entry
+   */
+  function lookup(red: number, green: number, blue: number): number {
+    const key = (red << 16) | (green << 8) | blue
+    // The high 15 bits of the multiplicative hash address 32,768 slots.
+    const slot = Math.imul(key, 0x9e3779b1) >>> 17
+
+    if (cacheKeys[slot] === key) {
+      return cacheValues[slot]!
+    }
+
+    const entry = search.findNearest(red, green, blue)
+
+    cacheKeys[slot] = key
+    cacheValues[slot] = entry
+
+    return entry
+  }
 
   return function map(
     pixels: GifRgbaPixels,
@@ -102,185 +67,24 @@ export function createPaletteMapper() {
     const { alphaThreshold, alphaDither, colorDither, matte } = settings
 
     if (palette !== previousPalette) {
-      const unique = new Map<number, number>()
-
+      // All 24-bit RGB keys are nonnegative, including black (zero).
       cacheKeys.fill(-1)
-      cellSize.fill(0)
-      candidates.length = 0
 
-      // Retain the lowest palette index when several opaque entries share an RGB value.
-      for (let index = colors.length / 3 - 1; index >= 0; index--) {
-        if (index !== transparentIndex) {
-          const offset = index * 3
-          const key =
-            (colors[offset]! << 16) |
-            (colors[offset + 1]! << 8) |
-            colors[offset + 2]!
+      for (const [key, offset] of search.reset(palette)) {
+        const slot = Math.imul(key, 0x9e3779b1) >>> 17
 
-          unique.set(key, index)
-          const slot = Math.imul(key, 0x9e3779b1) >>> 17
-
-          cacheKeys[slot] = key
-          cacheValues[slot] = index
-        }
+        cacheKeys[slot] = key
+        cacheValues[slot] = offset / 3
       }
 
-      tree = buildColorTree(colors, Array.from(unique.values()))
       previousPalette = palette
     }
 
-    function search(
-      node: ColorNode,
-      red: number,
-      green: number,
-      blue: number,
-    ): void {
-      const offset = node.color * 3
-      const dr = red - colors[offset]!
-      const dg = green - colors[offset + 1]!
-      const db = blue - colors[offset + 2]!
-      const error = 2 * dr * dr + 3 * dg * dg + db * db
-
-      if (error < distance || (error === distance && node.color < nearest)) {
-        nearest = node.color
-        distance = error
-      }
-
-      const delta = node.axis === 0 ? dr : node.axis === 1 ? dg : db
-      const first = delta < 0 ? node.left : node.right
-      const second = delta < 0 ? node.right : node.left
-
-      if (first) {
-        search(first, red, green, blue)
-      }
-
-      if (second && delta * delta * CHANNEL_WEIGHTS[node.axis]! <= distance) {
-        search(second, red, green, blue)
-      }
-    }
-
-    function collectCandidates(
-      node: ColorNode,
-      red: number,
-      green: number,
-      blue: number,
-      bestOffset: number,
-      radius: number,
-    ): void {
-      const offset = node.color * 3
-      const r = colors[offset]!
-      const g = colors[offset + 1]!
-      const b = colors[offset + 2]!
-      const dr = red - r
-      const dg = green - g
-      const db = blue - b
-
-      if (
-        offset !== bestOffset &&
-        2 * dr * dr + 3 * dg * dg + db * db <= radius
-      ) {
-        const bestRed = colors[bestOffset]!
-        const bestGreen = colors[bestOffset + 1]!
-        const bestBlue = colors[bestOffset + 2]!
-        // The difference between squared distances is linear. Minimize it over the
-        // cell at the corner nearest the competing color's side of each axis.
-        const minRed = r - bestRed
-        const minGreen = g - bestGreen
-        const minBlue = b - bestBlue
-        const margin =
-          2 * minRed * (r + bestRed - 2 * (red + (minRed > 0 ? 3 : -4))) +
-          3 *
-            minGreen *
-            (g + bestGreen - 2 * (green + (minGreen > 0 ? 1 : -2))) +
-          minBlue * (b + bestBlue - 2 * (blue + (minBlue > 0 ? 3 : -4)))
-
-        if (margin <= 0) {
-          candidates.push(offset)
-        }
-      }
-
-      const delta = node.axis === 0 ? dr : node.axis === 1 ? dg : db
-      const crossesSplit = delta * delta * CHANNEL_WEIGHTS[node.axis]! <= radius
-
-      if (node.left && (delta <= 0 || crossesSplit)) {
-        collectCandidates(node.left, red, green, blue, bestOffset, radius)
-      }
-
-      if (node.right && (delta >= 0 || crossesSplit)) {
-        collectCandidates(node.right, red, green, blue, bestOffset, radius)
-      }
-    }
-
-    function lookup(red: number, green: number, blue: number): number {
-      const key = (red << 16) | (green << 8) | blue
-      const slot = Math.imul(key, 0x9e3779b1) >>> 17
-
-      if (cacheKeys[slot] === key) {
-        return cacheValues[slot]!
-      }
-
-      if (!tree) {
-        throw new RangeError('The GIF palette has no opaque color')
-      }
-
-      const cell = ((red & 248) << 8) | ((green & 252) << 3) | (blue >>> 3)
-
-      if (cellSize[cell] === 0) {
-        const centerRed = (red & 248) + 4
-        const centerGreen = (green & 252) + 2
-        const centerBlue = (blue & 248) + 4
-
-        distance = Infinity
-        search(tree, centerRed, centerGreen, centerBlue)
-        const first = candidates.length
-
-        candidates.push(nearest * 3)
-        // By the triangle inequality, a closer color anywhere in the cell must
-        // lie within twice the cell radius of the center's nearest distance.
-        // The RGB565 cell extends by at most (4, 2, 4), giving a weighted squared radius of 60.
-        const radius = Math.ceil((Math.sqrt(distance) + 2 * Math.sqrt(60)) ** 2)
-
-        collectCandidates(
-          tree,
-          centerRed,
-          centerGreen,
-          centerBlue,
-          nearest * 3,
-          radius,
-        )
-        cellStart[cell] = first
-        cellSize[cell] = candidates.length - first
-      }
-
-      const start = cellStart[cell]!
-      const end = start + cellSize[cell]!
-      let color = candidates[start]!
-
-      if (end - start > 1) {
-        let best = Infinity
-
-        for (let index = start; index < end; index++) {
-          const offset = candidates[index]!
-          const dr = red - colors[offset]!
-          const dg = green - colors[offset + 1]!
-          const db = blue - colors[offset + 2]!
-          const error = 2 * dr * dr + 3 * dg * dg + db * db
-
-          if (error < best || (error === best && offset < color)) {
-            color = offset
-            best = error
-          }
-        }
-      }
-
-      const entry = color / 3
-
-      cacheKeys[slot] = key
-      cacheValues[slot] = entry
-
-      return entry
-    }
-
+    /**
+     * Checks for a reserved entry only when a pixel maps to transparency.
+     * @returns The palette index to write for that pixel
+     * @throws {RangeError} If the palette has no transparent index
+     */
     function requireTransparentIndex(): number {
       if (transparentIndex === undefined) {
         throw new RangeError(
@@ -376,11 +180,16 @@ export function createPaletteMapper() {
 }
 
 /**
- * Maps an RGBA image to its closest palette colors and optional transparent entry
+ * Maps an RGBA image to its closest palette colors and optional transparent entry.
+ * Opaque matches minimize squared RGB differences weighted by 2, 3 and 1.
+ * Equal distances select the lowest opaque index.
  * @param pixels - Tightly packed RGBA data matching the supplied width and height
  * @param palette - Color table with a reserved index if any mapped pixels are transparent
  * @param options - Image dimensions and optional alpha, dithering and matte settings
  * @returns Owned palette indices in ordinary row order
+ * @throws {RangeError} If the image, palette or color settings are out of range,
+ *   or a pixel needs a transparent or opaque entry that the palette lacks
+ * @throws {TypeError} If a supplied `premultipliedAlpha` value is not boolean
  *
  * @example
  *

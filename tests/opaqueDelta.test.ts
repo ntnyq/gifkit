@@ -33,7 +33,10 @@ it.each([undefined, 1])(
       [...blue, ...red, ...green, ...green, ...blue],
       [...blue, ...green, ...green, ...red, ...blue],
       [...blue, ...green, ...blue, ...red, ...blue],
-    ].map(pixels => ({ pixels: Uint8Array.from(pixels), delayMs: 40 }))
+    ].map(pixels => ({
+      pixels: Uint8Array.from(pixels),
+      delayMs: 40,
+    }))
     const bytes = encodeGif(frames, {
       width: 5,
       height: 1,

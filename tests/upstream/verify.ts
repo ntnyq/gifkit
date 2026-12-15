@@ -68,7 +68,12 @@ function* indexedPatches(bytes: Uint8Array) {
 }
 
 function frameLayout({ delayMs, rect, disposal, interlaced }: GifFrameInfo) {
-  return { delayMs, rect, disposal, interlaced }
+  return {
+    delayMs,
+    rect,
+    disposal,
+    interlaced,
+  }
 }
 
 function rgbPsnr(opaque: number, squaredError: number) {
@@ -253,7 +258,10 @@ async function checkTransparentCropping(scratch: string) {
       pixels.set([255, 0, 0, 255], position * 4)
     }
 
-    return { pixels, delayMs: 100 }
+    return {
+      pixels,
+      delayMs: 100,
+    }
   })
   const bytes = encodeGif(frames, {
     width,

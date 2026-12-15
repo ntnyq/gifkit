@@ -65,7 +65,14 @@ function quantizeRgba(pixels: GifRgbaPixels, maxColors: number): RgbaColor[] {
       return sum / count
     })
 
-    return { start, end, axis, variance, mean: means[axis]!, means }
+    return {
+      start,
+      end,
+      axis,
+      variance,
+      mean: means[axis]!,
+      means,
+    }
   }
 
   return splitColorBoxes(keys, size, counts, sums, maxColors, measure).map(

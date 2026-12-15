@@ -212,7 +212,7 @@ export function openGif(
       | Pick<GifFrameInfo, 'delayMs' | 'disposal' | 'transparentIndex'>
       | undefined
 
-    function chargeExtensionBlock(length: number): void {
+    function chargeExtensionBlock(length: number) {
       if (++extensionBlocks > (limits?.maxExtensionBlocks ?? Infinity)) {
         throw new RangeError('GIF exceeds maxExtensionBlocks')
       }
@@ -355,7 +355,11 @@ export function openGif(
     }
   }
 
-  return { screen, data, blocks: blocks() }
+  return {
+    screen,
+    data,
+    blocks: blocks(),
+  }
 }
 
 /**

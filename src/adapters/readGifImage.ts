@@ -35,25 +35,40 @@ function isUrl(source: CanvasImageSource | URL): source is URL {
  */
 function imageSize(source: CanvasImageSource): GifSize {
   if ('videoWidth' in source) {
-    return { width: source.videoWidth, height: source.videoHeight }
+    return {
+      width: source.videoWidth,
+      height: source.videoHeight,
+    }
   }
 
   if ('naturalWidth' in source) {
-    return { width: source.naturalWidth, height: source.naturalHeight }
+    return {
+      width: source.naturalWidth,
+      height: source.naturalHeight,
+    }
   }
 
   if ('displayWidth' in source) {
-    return { width: source.displayWidth, height: source.displayHeight }
+    return {
+      width: source.displayWidth,
+      height: source.displayHeight,
+    }
   }
 
   const { width, height } = source
 
   if (typeof width === 'number' && typeof height === 'number') {
-    return { width, height }
+    return {
+      width,
+      height,
+    }
   }
 
   if (typeof width === 'object' && typeof height === 'object') {
-    return { width: width.baseVal.value, height: height.baseVal.value }
+    return {
+      width: width.baseVal.value,
+      height: height.baseVal.value,
+    }
   }
 
   throw new TypeError('Unsupported browser image source')
@@ -76,7 +91,9 @@ async function loadImage(
     image.src = String(source)
     await image.decode()
 
-    return { source: image }
+    return {
+      source: image,
+    }
   }
 
   const blob = inputIsBlob
@@ -94,7 +111,10 @@ async function loadImage(
   if (typeof createImageBitmap === 'function') {
     const bitmap = await createImageBitmap(blob)
 
-    return { source: bitmap, close: () => bitmap.close() }
+    return {
+      source: bitmap,
+      close: () => bitmap.close(),
+    }
   }
 
   if (typeof Image !== 'function') {

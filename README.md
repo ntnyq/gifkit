@@ -1,6 +1,8 @@
 # gifkit
 
 [![CI](https://github.com/ntnyq/gifkit/workflows/CI/badge.svg)](https://github.com/ntnyq/gifkit/actions)
+[![NPM VERSION](https://img.shields.io/npm/v/@ntnyq/gifkit.svg)](https://www.npmjs.com/package/@ntnyq/gifkit)
+[![NPM DOWNLOADS](https://img.shields.io/npm/dy/@ntnyq/gifkit.svg)](https://www.npmjs.com/package/@ntnyq/gifkit)
 [![LICENSE](https://img.shields.io/github/license/ntnyq/gifkit.svg)](https://github.com/ntnyq/gifkit/blob/main/LICENSE)
 
 Encode, decode, and stream GIFs in browsers, Web Workers, and Node.js. gifkit ships ES modules and TypeScript declarations with zero runtime dependencies.
