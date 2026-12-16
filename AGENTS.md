@@ -4,7 +4,7 @@
 
 gifkit is a dependency-free TypeScript ESM library for encoding, decoding, and streaming GIFs in browsers and Node.js. Public entry points live in `src/index.ts`, `src/{decode,palette,browser}.ts`, and `src/worker/`. Keep GIF algorithms in `src/core/`, platform-specific code in `src/adapters/` and `src/worker/`, and shared types in `src/types/`.
 
-Vitest suites live in `tests/`, compatibility scripts in `tests/upstream/`, benchmarks in `benchmarks/`, and API guides in `docs/`. Upstream GIF and PNG fixtures come from the pinned checkouts in `.github/workflows/ci.yml`. The build generates `dist/`.
+Vitest suites live in `tests/`, compatibility scripts in `tests/upstream/`, benchmarks in `benchmarks/`, and API guides in `docs/`. CI and tag releases share the pinned upstream GIF and PNG fixtures in `.github/workflows/compatibility.yml`. The build generates `dist/`.
 
 ## Build, Test, and Development
 

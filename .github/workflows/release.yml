@@ -1,16 +1,19 @@
 name: Release
 
-permissions:
-  id-token: write
-  contents: write
-
 on:
   push:
     tags:
       - 'v*'
 
 jobs:
+  compatibility:
+    uses: ./.github/workflows/compatibility.yml
+
   release:
+    needs: [compatibility]
+    permissions:
+      id-token: write
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
