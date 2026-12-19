@@ -6,7 +6,8 @@ import type { GifBytes } from '../../types/gif'
 import { joinBytes } from '../../utils/byteView'
 import { gifArea } from '../../utils/validation'
 import { quantizeGifPalette } from '../palette/quantizeGifPalette'
-import { GifFrameEncoder, snapshotEncoderOptions } from './GifFrameEncoder'
+import { snapshotEncoderOptions } from './encoderOptions'
+import { GifFrameEncoder } from './GifFrameEncoder'
 import { planHybridPalette } from './planHybridPalette'
 import { writeGifHeader, writeGifTrailer } from './writeGifBlocks'
 
@@ -29,16 +30,15 @@ export function encodeGifTwoPass(
   createFrames: () => Iterable<GifRgbaFrame>,
   options: GifTwoPassEncoderOptions,
 ): GifBytes {
-  const { paletteStrategy = 'hybrid', ...encoderOptions } = options
+  const { paletteStrategy = 'hybrid' } = options
 
   if (paletteStrategy !== 'hybrid' && paletteStrategy !== 'shared') {
     throw new RangeError('Unknown GIF palette strategy')
   }
 
-  const settings = snapshotEncoderOptions({
-    ...encoderOptions,
-    frameOptimization: 'opaque-delta',
-  })
+  const settings = snapshotEncoderOptions(options)
+
+  settings.frameOptimization = 'opaque-delta'
 
   if (settings.globalPalette || settings.backgroundIndex !== undefined) {
     throw new RangeError('Two-pass GIF encoding selects its own global palette')

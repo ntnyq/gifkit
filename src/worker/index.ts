@@ -9,4 +9,4 @@ export type {
   GifWorkerOptions,
   GifWorkerProgress,
   GifWorkerScope,
-} from '../types/worker'
+} from '../adapters/webGifWorker'

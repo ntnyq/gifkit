@@ -25,10 +25,13 @@ export function createFrameDelay() {
     }
 
     const duration = remainder + delayMs
-    const rounded = Math.round(duration / 10)
+    // Allow for floating-point error at a half-centisecond, even after a
+    // maximum-length delay. Carry only the difference from the stored value.
+    const rounded = Math.round(duration / 10 + Number.EPSILON * GIF_WORD_MAX)
+    const delay = Math.max(0, Math.min(GIF_WORD_MAX, rounded))
 
-    remainder = duration - rounded * 10
+    remainder = duration - delay * 10
 
-    return rounded || 0
+    return delay
   }
 }

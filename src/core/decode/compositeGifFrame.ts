@@ -9,34 +9,24 @@ type Screen = Pick<
   'width' | 'height' | 'backgroundIndex' | 'globalPalette'
 >
 
-/**
- * Packs the global background color for writes through a `Uint32Array` view of RGBA bytes
- * @param screen - Global table and logical background index
- * @param info - Frame metadata used to recognize a transparent background index
- * @returns A one-element packed pixel, transparent black when no visible background is defined
- *
- * @example
- *
- * ```typescript
- * const rect = { left: 0, top: 0, width: 1, height: 1 }
- * const info = { index: 0, rect, delayMs: 0, disposal: 'keep', interlaced: false } as const
- * console.log(backgroundColor(rect, info)[0]) // => 0
- * ```
- */
-export function backgroundColor(
-  screen: Screen,
-  info: GifFrameInfo,
-): Uint32Array {
-  const pixel = new Uint8ClampedArray(4)
+/** Pack the global background once in the canvas's native byte order. */
+function backgroundColor(screen: Screen): number {
   const index = screen.backgroundIndex
   const colors = screen.globalPalette?.colors
 
-  if (colors && index !== undefined && index !== info.transparentIndex) {
-    pixel.set(colors.subarray(index * 3, index * 3 + 3))
-    pixel[3] = 255
+  if (!colors || index === undefined) {
+    return 0
   }
 
-  return new Uint32Array(pixel.buffer)
+  const offset = index * 3
+  const pixel = Uint8Array.of(
+    colors[offset]!,
+    colors[offset + 1]!,
+    colors[offset + 2]!,
+    255,
+  )
+
+  return new Uint32Array(pixel.buffer)[0]!
 }
 
 /**
@@ -141,6 +131,7 @@ export function createGifCompositor(screen: Screen) {
   const { width, height } = screen
   const canvas = new Uint8ClampedArray(width * height * 4)
   const pixels = new Uint32Array(canvas.buffer)
+  const background = backgroundColor(screen)
   let isFirstFrame = true
   let previous: Uint32Array | undefined
 
@@ -153,7 +144,7 @@ export function createGifCompositor(screen: Screen) {
     if (isFirstFrame) {
       // A transparent first image is displayed over the host surface by GIF viewers.
       if (info.transparentIndex === undefined) {
-        pixels.fill(backgroundColor(screen, info)[0]!)
+        pixels.fill(background)
       }
 
       isFirstFrame = false
@@ -182,15 +173,12 @@ export function createGifCompositor(screen: Screen) {
     const output = yieldPixels ? canvas.slice() : undefined
 
     if (disposal === 'restore-background') {
-      const background =
-        info.transparentIndex === undefined
-          ? backgroundColor(screen, info)[0]!
-          : 0
+      const fill = info.transparentIndex === undefined ? background : 0
 
       for (let row = 0; row < rows; row++) {
         const start = (rect.top + row) * width + rect.left
 
-        pixels.fill(background, start, start + rowWidth)
+        pixels.fill(fill, start, start + rowWidth)
       }
     } else if (disposal === 'restore-previous' && previous && area > 0) {
       for (let row = 0; row < rows; row++) {

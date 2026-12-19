@@ -5,7 +5,8 @@ import type {
   GifEncoderOptions,
   GifFrameSource,
 } from '../../types/encoder'
-import { GifFrameEncoder, snapshotEncoderOptions } from './GifFrameEncoder'
+import { snapshotEncoderOptions } from './encoderOptions'
+import { GifFrameEncoder } from './GifFrameEncoder'
 import { writeGifHeader, writeGifTrailer } from './writeGifBlocks'
 
 /**

@@ -277,3 +277,27 @@ it('reports HTTP failures when loading a URL without Image', async () => {
   await expect(readGifImage(url)).rejects.toThrow(/HTTP 404/)
   expect(fetch).toHaveBeenCalledExactlyOnceWith(url)
 })
+
+it('preserves inherited image timing and disposal', async () => {
+  class ImageFrame {
+    data = Uint8Array.of(255, 0, 0, 255)
+
+    get delayMs() {
+      return 120
+    }
+
+    get disposal() {
+      return 'keep' as const
+    }
+  }
+
+  const bytes = await encodeGifImages([new ImageFrame()], {
+    width: 1,
+    height: 1,
+  })
+
+  expect([...decodeGifFrames(bytes)][0]).toMatchObject({
+    delayMs: 120,
+    disposal: 'keep',
+  })
+})

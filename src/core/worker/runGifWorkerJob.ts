@@ -18,182 +18,42 @@ import type {
 import { byteView, joinBytes } from '../../utils/byteView'
 import { createFrameDelay } from '../../utils/frameDelay'
 import { checkInteger } from '../../utils/validation'
-import { snapshotEncoderOptions } from '../encode/GifFrameEncoder'
+import {
+  snapshotEncoderOptions,
+  snapshotFrameOptions,
+  snapshotPalette,
+} from '../encode/encoderOptions'
 import { writeGifHeader, writeGifTrailer } from '../encode/writeGifBlocks'
-import type { WorkerConnection, WorkerReply, WorkerRequest } from './protocol'
+import { abortable, connect } from './connect'
+import type { WorkerConnection, WorkerReply } from './protocol'
 
-/**
- * Rejects promptly when an operation's signal is aborted
- * @template T - The resolved operation result
- * @param signal - Optional source of the cancellation reason
- * @param operation - Work to invoke while the signal is active
- * @returns A promise that settles with the operation or the abort reason
- */
-function abortable<T>(
-  signal: AbortSignal | undefined,
-  operation: () => T | PromiseLike<T>,
-): Promise<T> {
-  if (!signal) {
-    return Promise.resolve().then(operation)
-  }
+/** Snapshot frame metadata before the source can reuse its local palette. */
+function prepareFrame(frame: GifFrame): GifFrame {
+  const options = snapshotFrameOptions(frame)
 
-  return new Promise((resolve, reject) => {
-    signal.throwIfAborted()
-
-    function abort() {
-      reject(signal?.reason)
+  if ('pixels' in frame) {
+    return {
+      ...options,
+      pixels: frame.pixels,
     }
-
-    signal.addEventListener('abort', abort, { once: true })
-    Promise.resolve()
-      .then(() => {
-        signal.throwIfAborted()
-
-        return operation()
-      })
-      .then(resolve, reject)
-      .finally(() => signal.removeEventListener('abort', abort))
-  })
-}
-
-/**
- * Associates a dedicated transport with a single outstanding request and its cleanup
- * @param connection - Transport attached to one worker
- * @param signal - Optional signal that closes the connection
- * @param onTransportFailure - Notifies the job of a transport error even between requests
- * @returns Operations to issue requests sequentially and close the worker
- */
-function connect(
-  connection: WorkerConnection,
-  signal: AbortSignal | undefined,
-  onTransportFailure?: (error: Error) => void,
-) {
-  let failure: Error | undefined
-  let pending:
-    | { resolve: (reply: WorkerReply) => void; reject: (error: Error) => void }
-    | undefined
-  const unlisten = connection.listen(
-    reply => {
-      const request = pending
-
-      pending = undefined
-
-      if (reply.type === 'error') {
-        const error =
-          reply.name === 'RangeError'
-            ? new RangeError(reply.message)
-            : new Error(reply.message)
-
-        error.name = reply.name
-
-        if (reply.stack) {
-          error.stack = reply.stack
-        }
-
-        request?.reject(error)
-      } else {
-        request?.resolve(reply)
-      }
-    },
-    error => {
-      failure = error
-      const request = pending
-
-      pending = undefined
-      request?.reject(error)
-      onTransportFailure?.(error)
-    },
-  )
-  let closed = false
-
-  function close() {
-    if (closed) {
-      return
-    }
-
-    closed = true
-    const request = pending
-
-    pending = undefined
-    request?.reject(
-      signal?.aborted ? signal.reason : new Error('GIF worker was closed'),
-    )
-    signal?.removeEventListener('abort', close)
-    unlisten()
-    connection.terminate()
   }
 
-  signal?.addEventListener('abort', close, { once: true })
-
-  if (signal?.aborted) {
-    close()
-  }
+  const { indices, rect, palette, transparentIndex, interlaced } = frame
 
   return {
-    request(message: WorkerRequest, transfer: ArrayBuffer[] = []) {
-      return abortable(
-        signal,
-        () =>
-          new Promise<WorkerReply>((resolve, reject) => {
-            if (failure) {
-              throw failure
-            }
-
-            pending = { resolve, reject }
-
-            try {
-              connection.post(message, transfer)
-            } catch (error) {
-              pending = undefined
-
-              throw error
-            }
-          }),
-      )
-    },
-    close,
-  }
-}
-
-/**
- * Prepares a byte view for worker messaging without cloning an unrelated backing range
- * @param bytes - Selected input bytes
- * @param transferInput - Whether the caller allows detaching the backing buffer
- * @param canTransfer - Adapter check for backing buffers marked non-transferable
- * @returns The input view and its transfer list, using an owned copy when needed
- */
-function prepareInput<Bytes extends Uint8Array | Uint8ClampedArray>(
-  bytes: Bytes,
-  transferInput: boolean,
-  canTransfer: (buffer: ArrayBuffer) => boolean,
-): { bytes: Bytes | GifBytes; transfer: ArrayBuffer[] } {
-  const { buffer, byteOffset, byteLength } = bytes
-
-  if (buffer instanceof ArrayBuffer) {
-    if (transferInput && canTransfer(buffer)) {
-      return {
-        bytes,
-        transfer: [buffer],
-      }
-    }
-
-    if (
-      !transferInput &&
-      byteOffset === 0 &&
-      byteLength === buffer.byteLength
-    ) {
-      return {
-        bytes,
-        transfer: [],
-      }
-    }
-  }
-
-  const copy = new Uint8Array(bytes)
-
-  return {
-    bytes: copy,
-    transfer: [copy.buffer],
+    ...options,
+    indices,
+    ...(rect && {
+      rect: {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      },
+    }),
+    ...(palette && { palette: snapshotPalette(palette) }),
+    ...(transparentIndex !== undefined && { transparentIndex }),
+    ...(interlaced !== undefined && { interlaced }),
   }
 }
 
@@ -217,32 +77,6 @@ export function createWorkerJobs<Handle>(
   open: (handle: Handle) => WorkerConnection,
   canTransfer: (buffer: ArrayBuffer) => boolean = () => true,
 ) {
-  function prepareFrame(frame: GifFrame, transferInput: boolean) {
-    if ('pixels' in frame) {
-      const { bytes, transfer } = prepareInput(
-        frame.pixels,
-        transferInput,
-        canTransfer,
-      )
-
-      return {
-        frame: { ...frame, pixels: bytes },
-        transfer,
-      }
-    }
-
-    const { bytes, transfer } = prepareInput(
-      frame.indices,
-      transferInput,
-      canTransfer,
-    )
-
-    return {
-      frame: { ...frame, indices: bytes },
-      transfer,
-    }
-  }
-
   function writeGifJob(
     frames: GifFrameSource,
     options: GifWorkerEncodeOptions<Handle>,
@@ -265,12 +99,11 @@ export function createWorkerJobs<Handle>(
       onProgress,
       inputOwnership,
       workerCount = 1,
-      ...encoderOptions
     } = options
 
     signal?.throwIfAborted()
     checkInteger(workerCount, 1, Number.MAX_SAFE_INTEGER, 'workerCount')
-    const settings = snapshotEncoderOptions(encoderOptions)
+    const settings = snapshotEncoderOptions(options)
     const header = writeGifHeader(settings)
     const parallel =
       workerCount > 1 && settings.frameOptimization !== 'opaque-delta'
@@ -315,11 +148,11 @@ export function createWorkerJobs<Handle>(
       const isNewWorker = !worker
 
       if (!worker) {
-        worker = connect(open(createWorker()), jobSignal, failJob)
+        worker = connect(open(createWorker()), jobSignal, canTransfer, failJob)
         workers.push(worker)
       }
 
-      const { frame, transfer } = prepareFrame(inputFrame, transferInput)
+      const frame = prepareFrame(inputFrame)
 
       // Independent workers need delays rounded in playback order on the calling thread.
       if (parallel) {
@@ -333,7 +166,7 @@ export function createWorkerJobs<Handle>(
           output,
           ...(isNewWorker && { options: settings }),
         },
-        transfer,
+        transferInput,
       )
 
       // A frame can fail while the job is waiting for input, the sink, or an earlier worker.
@@ -494,18 +327,13 @@ export function createWorkerJobs<Handle>(
     } = options
 
     signal?.throwIfAborted()
-    const worker = connect(open(createWorker()), signal)
+    const worker = connect(open(createWorker()), signal, canTransfer)
 
     try {
-      const { bytes, transfer } = prepareInput(
-        byteView(source),
-        inputOwnership === 'transfer',
-        canTransfer,
-      )
       const ready = await worker.request(
         {
           type: 'start-decode',
-          bytes,
+          bytes: byteView(source),
           options: {
             ...(mode !== undefined && { mode }),
             ...(limits !== undefined && { limits }),
@@ -513,7 +341,7 @@ export function createWorkerJobs<Handle>(
             ...(endFrameExclusive !== undefined && { endFrameExclusive }),
           },
         },
-        transfer,
+        inputOwnership === 'transfer',
       )
 
       if (ready.type !== 'ready') {

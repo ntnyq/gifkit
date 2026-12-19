@@ -33,62 +33,6 @@ interface PreparedGifFrame {
 }
 
 /**
- * Resolves encoder defaults and copies mutable palette and matte data
- * @param options - Settings supplied by the caller
- * @returns Settings that can be retained for the lifetime of an encoding job
- *
- * @example
- *
- * ```typescript
- * const options = snapshotEncoderOptions({ width: 1, height: 1 })
- * console.log(options.loop, options.frameOptimization) // => 'once' 'none'
- * ```
- */
-export function snapshotEncoderOptions(
-  options: GifEncoderOptions,
-): GifEncoderOptions {
-  const {
-    width,
-    height,
-    loop = 'once',
-    backgroundIndex,
-    globalPalette,
-    frameOptimization = 'none',
-  } = options
-  const { maxColors, colorDither, alphaDither, alphaThreshold, matte } =
-    resolveColorOptions(options)
-
-  if (
-    frameOptimization !== 'none' &&
-    frameOptimization !== 'opaque-delta' &&
-    frameOptimization !== 'transparent-bounds'
-  ) {
-    throw new RangeError('Unknown GIF frame optimization')
-  }
-
-  return {
-    width,
-    height,
-    loop,
-    frameOptimization,
-    maxColors,
-    colorDither,
-    alphaDither,
-    alphaThreshold,
-    ...(backgroundIndex !== undefined && { backgroundIndex }),
-    ...(globalPalette && {
-      globalPalette: {
-        colors: new Uint8Array(globalPalette.colors),
-        ...(globalPalette.transparentIndex !== undefined && {
-          transparentIndex: globalPalette.transparentIndex,
-        }),
-      },
-    }),
-    ...(matte && { matte: [...matte] as const }),
-  }
-}
-
-/**
  * Encodes frames against one logical screen and retains only reusable work buffers
  */
 export class GifFrameEncoder {

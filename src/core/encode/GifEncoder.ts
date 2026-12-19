@@ -5,7 +5,8 @@ import type {
 } from '../../types/encoder'
 import type { GifBytes, GifRgbaPixels } from '../../types/gif'
 import { joinBytes } from '../../utils/byteView'
-import { GifFrameEncoder, snapshotEncoderOptions } from './GifFrameEncoder'
+import { snapshotEncoderOptions, snapshotFrameOptions } from './encoderOptions'
+import { GifFrameEncoder } from './GifFrameEncoder'
 import { writeGifHeader, writeGifTrailer } from './writeGifBlocks'
 
 /**
@@ -58,7 +59,9 @@ export class GifEncoder {
   addFrame(pixels: GifRgbaPixels, options?: GifFrameOptions) {
     this.checkOpen()
 
-    for (const chunk of this.encoder.encode({ ...options, pixels })) {
+    const frame = { pixels, ...snapshotFrameOptions(options) }
+
+    for (const chunk of this.encoder.encode(frame)) {
       this.chunks.push(chunk)
     }
   }

@@ -429,3 +429,54 @@ it('crops using mapped transparency after alpha dithering', () => {
     decodeGifFrame(full, 0).pixels,
   )
 })
+
+it('rounds cumulative half-centiseconds without overflowing the maximum delay', () => {
+  const frames = [33.3, 11.7, 655350, 0, 5].map(delayMs => ({
+    pixels: Uint8Array.from(red),
+    delayMs,
+  }))
+  const bytes = encodeGif(frames, { width: 1, height: 1 })
+
+  expect(readGifInfo(bytes).frames.map(frame => frame.delayMs)).toEqual([
+    30, 20, 655350, 0, 0,
+  ])
+})
+
+it.each([
+  { colors: new Uint8Array(257 * 3), error: /palette size/ },
+  { colors: new Uint8Array(3), transparentIndex: 2, error: /transparentIndex/ },
+])(
+  'rejects invalid global palettes in standalone RGBA blocks ($error)',
+  ({ error, ...globalPalette }) => {
+    const frame = { pixels: Uint8Array.from(red) }
+
+    expect(() =>
+      encodeGifFrameChunks(frame, {
+        width: 1,
+        height: 1,
+        globalPalette,
+      }).next(),
+    ).toThrow(error)
+  },
+)
+
+it('reads RGBA frame metadata from prototype getters', () => {
+  class Frame {
+    pixels = Uint8Array.from(red)
+
+    get delayMs() {
+      return 120
+    }
+
+    get disposal() {
+      return 'keep' as const
+    }
+  }
+
+  const bytes = encodeGif([new Frame()], { width: 1, height: 1 })
+
+  expect(readGifInfo(bytes).frames[0]).toMatchObject({
+    delayMs: 120,
+    disposal: 'keep',
+  })
+})

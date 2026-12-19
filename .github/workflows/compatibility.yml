@@ -20,6 +20,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      - run: pnpm exec tsc -p tests/types/tsconfig.node.json
+      - run: pnpm exec tsc -p tests/types/tsconfig.web.json
 
       - uses: actions/checkout@v7
         with:

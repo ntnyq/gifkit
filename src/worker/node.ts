@@ -8,4 +8,4 @@ export type {
   GifWorkerEncodeOptions,
   GifWorkerOptions,
   GifWorkerProgress,
-} from '../types/worker'
+} from '../adapters/nodeGifWorker'

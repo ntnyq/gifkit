@@ -241,3 +241,33 @@ it('budgets retained extension payloads and blocks independently of image data',
     }),
   ).toMatchObject({ delayMs: 20, pixels: Uint8ClampedArray.from(red) })
 })
+
+it('uses the global background only for opaque initialization and disposal', () => {
+  const rect = { left: 0, top: 0, width: 1, height: 1 }
+  const frame = {
+    indices: Uint8Array.of(0),
+    rect,
+    disposal: 'restore-background',
+  } as const
+  const bytes = encodeGif(
+    [
+      frame,
+      { ...frame, rect: { ...rect, left: 1 }, transparentIndex: 2 },
+      frame,
+    ],
+    {
+      width: 2,
+      height: 1,
+      globalPalette: { colors: Uint8Array.of(255, 0, 0, 0, 255, 0, 0, 0, 255) },
+      backgroundIndex: 1,
+    },
+  )
+
+  expect(
+    [...decodeGifFrames(bytes)].map(image => Array.from(image.pixels)),
+  ).toEqual([
+    [...red, ...green],
+    [...green, ...red],
+    [...red, 0, 0, 0, 0],
+  ])
+})

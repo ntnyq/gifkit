@@ -347,3 +347,93 @@ it('rejects and terminates the Web Worker when a reply cannot be deserialized', 
   )
   expect(terminate).toHaveBeenCalledTimes(1)
 })
+
+it('copies inherited indexed frame fields and only the selected palette bytes', async () => {
+  const { scope, worker } = createWebWorkerPair()
+  const colors = Uint8Array.of(99, 255, 0, 0, 0, 0, 255, 99).subarray(1, 7)
+  const lengths: number[] = []
+
+  scope.addEventListener('message', ({ data }: MessageEvent<WorkerRequest>) => {
+    if (data.type === 'frame' && 'indices' in data.frame) {
+      lengths.push(data.frame.palette!.colors.buffer.byteLength)
+    }
+  })
+  serveGifWorker(scope)
+
+  class Frame {
+    indices = Uint8Array.of(0)
+
+    get rect() {
+      return {
+        left: 1,
+        top: 0,
+        width: 1,
+        height: 1,
+      }
+    }
+
+    get palette() {
+      return {
+        colors,
+      }
+    }
+
+    get transparentIndex() {
+      return 1
+    }
+
+    get interlaced() {
+      return true
+    }
+  }
+
+  const bytes = await encodeGifInWorker([new Frame()], {
+    width: 2,
+    height: 1,
+    createWorker: () => worker,
+  })
+
+  expect(lengths).toEqual([6])
+  expect(decodeGifFrame(bytes, 0)).toMatchObject({
+    rect: { left: 1, width: 1 },
+    transparentIndex: 1,
+    interlaced: true,
+    pixels: Uint8ClampedArray.of(0, 0, 0, 0, 255, 0, 0, 255),
+  })
+})
+
+it.each([
+  {
+    failure: new DOMException('Posting failed', 'DataCloneError'),
+    lengths: [6, 4],
+  },
+  { failure: new TypeError('ArrayBuffer is not detachable'), lengths: [6, 4] },
+  {
+    failure: new DOMException('Posting failed', 'InvalidStateError'),
+    lengths: [6],
+  },
+])(
+  'limits transfer attempts on $failure.name',
+  async ({ failure, lengths: expected }) => {
+    const { worker, terminate } = createWebWorkerPair()
+    const pixels = Uint8Array.of(99, 255, 0, 0, 255, 99).subarray(1, 5)
+    const lengths: number[] = []
+
+    worker.postMessage = (message: WorkerRequest) => {
+      if (message.type === 'frame' && 'pixels' in message.frame) {
+        lengths.push(message.frame.pixels.buffer.byteLength)
+      }
+
+      throw failure
+    }
+    const job = encodeGifInWorker([{ pixels }], {
+      ...size,
+      createWorker: () => worker,
+      inputOwnership: 'transfer',
+    })
+
+    await expect(job).rejects.toBe(failure)
+    expect(lengths).toEqual(expected)
+    expect(terminate).toHaveBeenCalledTimes(1)
+  },
+)

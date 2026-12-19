@@ -58,36 +58,3 @@ export interface GifWorkerEncodeOptions<WorkerHandle>
    */
   workerCount?: number
 }
-
-/**
- * Browser worker-side message transport
- */
-export interface GifWorkerScope {
-  /**
-   * Sends a reply to the calling thread
-   *
-   * @param message - Protocol reply
-   * @param transfer - Backing buffers whose ownership moves with the reply
-   */
-  postMessage(message: unknown, transfer: ArrayBuffer[]): void
-  /**
-   * Registers a listener for worker requests
-   *
-   * @param type - Worker message event name
-   * @param listener - Callback that receives each request
-   */
-  addEventListener(
-    type: 'message',
-    listener: (event: MessageEvent<unknown>) => void,
-  ): void
-  /**
-   * Removes a previously registered request listener
-   *
-   * @param type - Worker message event name
-   * @param listener - The same callback previously registered
-   */
-  removeEventListener(
-    type: 'message',
-    listener: (event: MessageEvent<unknown>) => void,
-  ): void
-}

@@ -1,6 +1,7 @@
 import type { GifEncoderOptions, GifFrame } from '../../types/encoder'
 import type { GifBytes } from '../../types/gif'
-import { GifFrameEncoder, snapshotEncoderOptions } from './GifFrameEncoder'
+import { snapshotEncoderOptions } from './encoderOptions'
+import { GifFrameEncoder } from './GifFrameEncoder'
 
 /**
  * Encodes a standalone GIF image block without a screen header or trailer.

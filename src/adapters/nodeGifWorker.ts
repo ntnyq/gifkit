@@ -3,6 +3,12 @@ import type { MessagePort, Worker } from 'node:worker_threads'
 import type { WorkerReply } from '../core/worker/protocol'
 import { createWorkerJobs } from '../core/worker/runGifWorkerJob'
 import { serveGifWorkerJob } from '../core/worker/serveGifWorkerJob'
+// Direct type imports keep inferred declarations independent of the other platform's entry.
+import type {
+  GifWorkerEncodeOptions,
+  GifWorkerOptions,
+  GifWorkerProgress,
+} from '../types/worker'
 
 /**
  * Worker job helpers wired to Node's `worker_threads` transport
@@ -134,3 +140,5 @@ export function serveGifWorker(port: MessagePort) {
     (reply, transfer) => port.postMessage(reply, transfer),
   )
 }
+
+export type { GifWorkerEncodeOptions, GifWorkerOptions, GifWorkerProgress }

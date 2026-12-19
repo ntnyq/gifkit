@@ -189,12 +189,16 @@ it('transfers offset buffers and keeps the job on one worker for opaque delta', 
   await Promise.all(exits)
 })
 
-it.each(['shared', 'marked as untransferable'] as const)(
+it.each(['shared', 'marked as untransferable', 'WebAssembly'] as const)(
   'copies %s RGBA, indices and GIF bytes in transfer mode',
   async storage => {
     const handles = trackWorkers()
 
     function allocate(length: number) {
+      if (storage === 'WebAssembly') {
+        return new WebAssembly.Memory({ initial: 1 }).buffer
+      }
+
       if (storage === 'shared') {
         return new SharedArrayBuffer(length)
       }
@@ -206,7 +210,7 @@ it.each(['shared', 'marked as untransferable'] as const)(
       return buffer
     }
 
-    const frameBytes = new Uint8Array(allocate(7))
+    const frameBytes = new Uint8Array(allocate(7), 0, 7)
     const original = Uint8Array.of(99, 255, 0, 0, 255, 1, 99)
     const palette = { colors: Uint8Array.of(255, 0, 0, 0, 0, 255) }
     const options = { ...handles, inputOwnership: 'transfer' } as const
@@ -219,7 +223,11 @@ it.each(['shared', 'marked as untransferable'] as const)(
       ],
       { ...options, width: 1, height: 1, workerCount: 2 },
     )
-    const gifBytes = new Uint8Array(allocate(bytes.length + 2))
+    const gifBytes = new Uint8Array(
+      allocate(bytes.length + 2),
+      0,
+      bytes.length + 2,
+    )
 
     gifBytes.set(bytes, 1)
     const decoded: Uint8ClampedArray[] = []
@@ -471,4 +479,76 @@ it('streams a large frame in owned chunks from a single worker', async () => {
     new Uint8ClampedArray(indices),
   )
   await Promise.all(exits)
+})
+
+it('keeps maximum delays after fractional frames in parallel jobs', async () => {
+  const frames = [33.3, 11.7, 655350].map(delayMs => ({
+    pixels: Uint8Array.of(255, 0, 0, 255),
+    delayMs,
+  }))
+  const bytes = await encodeGifInWorker(frames, {
+    ...trackWorkers(),
+    width: 1,
+    height: 1,
+    workerCount: 2,
+  })
+
+  expect(readGifInfo(bytes).frames.map(frame => frame.delayMs)).toEqual([
+    30, 20, 655350,
+  ])
+})
+
+it.each(['copy', 'transfer'] as const)(
+  'snapshots shared local palettes before advancing parallel input in %s mode',
+  async inputOwnership => {
+    const colors = new Uint8Array(new SharedArrayBuffer(32), 5, 3)
+
+    function* frames() {
+      colors.set([255, 0, 0])
+      yield { indices: Uint8Array.of(0), palette: { colors } }
+      colors.set([0, 0, 255])
+      yield { indices: Uint8Array.of(0), palette: { colors } }
+    }
+
+    const bytes = await encodeGifInWorker(frames(), {
+      ...trackWorkers(),
+      width: 1,
+      height: 1,
+      workerCount: 2,
+      inputOwnership,
+    })
+
+    expect(
+      [...decodeGifFrames(bytes)].map(frame => Array.from(frame.pixels)),
+    ).toEqual([
+      [255, 0, 0, 255],
+      [0, 0, 255, 255],
+    ])
+  },
+)
+
+it('sends only public frame fields and reads inherited metadata', async () => {
+  class Frame {
+    pixels = Uint8Array.of(255, 0, 0, 255)
+    callback = () => {}
+
+    get delayMs() {
+      return 120
+    }
+
+    get disposal() {
+      return 'keep' as const
+    }
+  }
+
+  const bytes = await encodeGifInWorker([new Frame()], {
+    ...trackWorkers(),
+    width: 1,
+    height: 1,
+  })
+
+  expect(readGifInfo(bytes).frames[0]).toMatchObject({
+    delayMs: 120,
+    disposal: 'keep',
+  })
 })

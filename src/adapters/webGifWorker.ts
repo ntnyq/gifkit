@@ -1,7 +1,45 @@
 import type { WorkerReply, WorkerRequest } from '../core/worker/protocol'
 import { createWorkerJobs } from '../core/worker/runGifWorkerJob'
 import { serveGifWorkerJob } from '../core/worker/serveGifWorkerJob'
-import type { GifWorkerScope } from '../types/worker'
+// Direct type imports keep inferred declarations independent of the other platform's entry.
+import type {
+  GifWorkerEncodeOptions,
+  GifWorkerOptions,
+  GifWorkerProgress,
+} from '../types/worker'
+
+/**
+ * Browser worker-side message transport
+ */
+export interface GifWorkerScope {
+  /**
+   * Sends a reply to the calling thread
+   *
+   * @param message - Protocol reply
+   * @param transfer - Backing buffers whose ownership moves with the reply
+   */
+  postMessage(message: unknown, transfer: ArrayBuffer[]): void
+  /**
+   * Registers a listener for worker requests
+   *
+   * @param type - Worker message event name
+   * @param listener - Callback that receives each request
+   */
+  addEventListener(
+    type: 'message',
+    listener: (event: MessageEvent<unknown>) => void,
+  ): void
+  /**
+   * Removes a previously registered request listener
+   *
+   * @param type - Worker message event name
+   * @param listener - The same callback previously registered
+   */
+  removeEventListener(
+    type: 'message',
+    listener: (event: MessageEvent<unknown>) => void,
+  ): void
+}
 
 /**
  * Worker job helpers wired to browser Web Worker events and buffer transfers
@@ -128,3 +166,5 @@ export function serveGifWorker(scope: GifWorkerScope) {
     (reply, transfer) => scope.postMessage(reply, transfer),
   )
 }
+
+export type { GifWorkerEncodeOptions, GifWorkerOptions, GifWorkerProgress }

@@ -54,7 +54,8 @@ export async function encodeGifImages(
   const { width, height } = options
   const size = { width, height }
 
-  for await (const { data, ...frame } of frames) {
+  for await (const frame of frames) {
+    const { data } = frame
     const pixels = isByteSource(data)
       ? byteView(data)
       : // Await decoding before the source advances to the next frame.

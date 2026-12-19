@@ -1,5 +1,5 @@
 import { serveGifWorker } from '../adapters/webGifWorker'
-import type { GifWorkerScope } from '../types/worker'
+import type { GifWorkerScope } from '../adapters/webGifWorker'
 
 /**
  * Native Web Worker scope that serves GIF jobs as soon as this entry loads
