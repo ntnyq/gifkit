@@ -65,7 +65,7 @@
         ],
       },
     ],
-    "ntnyq/object-curly-newline": "error",
+    "ntnyq/object-curly-newline": ["error", { "consistent": true }],
     "ntnyq/padding-line-between-statements": [
       "error",
       {

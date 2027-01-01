@@ -7,6 +7,9 @@
     "source.format.oxc": "explicit",
     "source.fixAll.oxc": "explicit"
   },
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
   "js/ts.experimental.useTsgo": true,
   "js/ts.tsdk.path": "node_modules/typescript",
   "cSpell.words": [
@@ -17,12 +20,17 @@
     "esbuild",
     "gifkit",
     "lcov",
+    "lucide",
     "mattdesl",
+    "nums",
     "oxfmt",
     "oxlint",
     "pnpm",
     "psnr",
+    "reka",
+    "retimes",
     "rgba",
+    "RRGGBB",
     "stucki",
     "tsdown",
     "tsgo",
@@ -30,7 +38,9 @@
     "unrs",
     "vite",
     "vitepress",
-    "vitest"
+    "vitest",
+    "vueuse",
+    "wght"
   ],
   "cSpell.allowCompoundWords": true
 }

@@ -1,0 +1,227 @@
+{
+  "header": {
+    "expandSidebar": "展開側邊欄",
+    "collapseSidebar": "收合側邊欄",
+    "docs": "文件",
+    "language": "語言",
+    "auto": "跟隨瀏覽器",
+    "dark": "切換至深色模式",
+    "light": "切換至淺色模式"
+  },
+  "nav": {
+    "examples": "範例",
+    "scenes": "場景",
+    "import": "匯入檔案",
+    "drop": "可拖入圖片或影片"
+  },
+  "mode": {
+    "animation": "動畫製作",
+    "inspector": "GIF 解析",
+    "dithering": "抖色實驗",
+    "optimization": "檔案大小最佳化",
+    "palette": "調色盤編輯",
+    "transparency": "透明度實驗",
+    "video": "影片轉 GIF",
+    "benchmark": "Worker 效能測試",
+    "sequence": "圖片序列",
+    "editor": "GIF 編輯",
+    "sprite": "精靈圖",
+    "disposal": "影格處置實驗",
+    "strategy": "調色盤策略"
+  },
+  "scene": {
+    "sunset": "像素日落",
+    "orbit": "星體軌道",
+    "waves": "彩色波浪"
+  },
+  "view": {
+    "original": "原圖",
+    "split": "分割比較",
+    "composite": "合成影格",
+    "patch": "局部影格",
+    "compare": "比較",
+    "processing": "處理中…",
+    "full": "全螢幕",
+    "exit": "離開全螢幕",
+    "portion": "原圖顯示比例",
+    "failed": "無法預覽",
+    "preparing": "正在產生預覽…",
+    "previous": "上一影格",
+    "next": "下一影格",
+    "play": "播放",
+    "pause": "暫停",
+    "frame": "影格",
+    "loop": "循環播放"
+  },
+  "stats": {
+    "dimensions": "尺寸",
+    "frames": "影格數",
+    "duration": "長度",
+    "size": "檔案大小",
+    "time": "編碼時間"
+  },
+  "code": {
+    "view": "檢視程式碼",
+    "copy": "複製程式碼",
+    "copied": "已複製",
+    "close": "關閉",
+    "example": "TypeScript 範例"
+  },
+  "settings": {
+    "title": "設定",
+    "reset": "重設設定",
+    "width": "輸出寬度",
+    "fps": "影格率 (fps)",
+    "colors": "最大色彩數",
+    "dither": "色彩抖色",
+    "none": "無",
+    "forever": "無限循環",
+    "optimize": "最佳化影格",
+    "download": "下載 GIF",
+    "export": "匯出目前影格 PNG"
+  },
+  "inspect": {
+    "title": "影格詳細資料",
+    "format": "格式",
+    "loop": "循環次數",
+    "infinite": "無限",
+    "once": "僅一次",
+    "delay": "影格延遲",
+    "disposal": "處置方式",
+    "offset": "偏移量",
+    "interlaced": "交錯掃描",
+    "yes": "是",
+    "no": "否",
+    "palette": "全域調色盤",
+    "help": "匯入 GIF 查看各影格，或選擇內建場景。"
+  },
+  "alpha": {
+    "threshold": "透明度臨界值",
+    "dither": "透明度抖色",
+    "raw": "保留原始 RGB",
+    "matte": "混合底色",
+    "background": "預覽背景",
+    "checker": "棋盤格",
+    "white": "白色",
+    "black": "黑色",
+    "violet": "紫色",
+    "help": "匯入透明 PNG 或 WebP 檢查邊緣。預覽背景不會寫入 GIF。"
+  },
+  "opt": {
+    "full": "完整影格",
+    "output": "輸出大小",
+    "saved": "節省 {value}%",
+    "area": "影格範圍"
+  },
+  "palette": {
+    "zoom": "比較縮放",
+    "compare": "選取要匯出的預覽圖，也可以匯入圖片比較。",
+    "auto": "自動",
+    "mono": "黑白",
+    "color": "色彩 {n}",
+    "help": "點選色塊修改色彩，匯入圖片可擷取新的調色盤。"
+  },
+  "video": {
+    "source": "來源影片",
+    "choose": "選擇影片",
+    "start": "開始",
+    "end": "結束",
+    "playhead": "使用目前播放位置",
+    "generate": "產生 GIF",
+    "encoding": "編碼中…",
+    "frames": "{n} 影格"
+  },
+  "bench": {
+    "run": "執行測試",
+    "workers": "{n} 個 Worker",
+    "cancel": "取消",
+    "cancelled": "已取消",
+    "complete": "測試完成",
+    "main": "主執行緒",
+    "single": "單一 Worker",
+    "parallel": "平行 Worker",
+    "twoPass": "兩次編碼",
+    "streaming": "串流編碼",
+    "method": "方式",
+    "time": "耗時",
+    "rate": "影格/秒",
+    "gap": "最長更新間隔",
+    "info": "各方式使用相同影格測試一次，計時包含 Worker 啟動與資料傳輸。兩次編碼使用差分影格，串流編碼只計算位元組數。最長更新間隔為瀏覽器相鄰動畫回呼的最大時間差。",
+    "failed": "測試失敗，請減少 Worker 數量或縮小畫面。"
+  },
+  "error": {
+    "unsupported": "無法解碼影片，請嘗試 MP4 或 WebM 檔案。",
+    "duration": "請選擇長度已知的影片。",
+    "end": "結束時間超過影片長度。",
+    "range": "結束時間須比開始時間晚至少 0.01 秒。",
+    "limit": "請縮小尺寸或減少影格數。GIF 上限為 500 影格，每個影格最多 400 萬像素，合計最多 1600 萬像素。",
+    "timeout": "影片定位逾時，請嘗試其他片段。",
+    "file": "請選擇小於 20 MiB 的圖片。",
+    "encode": "處理失敗，請檢查檔案格式與尺寸。",
+    "gif": "請選擇 1 至 500 影格、每個影格不超過 400 萬像素、合計不超過 1600 萬像素的 GIF。",
+    "grid": "請檢查欄列與間距，每格寬高須為整數像素。",
+    "trim": "請選擇時間軸內的有效影格範圍。"
+  },
+  "disposal": {
+    "keep": "保留",
+    "restore-background": "還原背景",
+    "restore-previous": "還原上一影格",
+    "unspecified": "未指定"
+  },
+  "group": {
+    "create": "製作",
+    "edit": "編輯",
+    "inspect": "解析",
+    "color": "色彩",
+    "encoding": "編碼"
+  },
+  "edit": {
+    "share": "複製設定連結",
+    "copied": "已複製連結",
+    "add": "新增圖片",
+    "gif": "開啟 GIF",
+    "left": "左移",
+    "right": "右移",
+    "duplicate": "複製影格",
+    "delete": "刪除影格",
+    "all": "套用至全部影格",
+    "first": "起始影格",
+    "last": "結束影格",
+    "fit": "圖片縮放",
+    "cover": "裁切填滿",
+    "contain": "完整顯示",
+    "stretch": "延展",
+    "scale": "輸出縮放",
+    "direction": "播放順序",
+    "forward": "正序",
+    "reverse": "反向",
+    "pingpong": "往返",
+    "speed": "播放速度",
+    "cycles": "重複次數（0 為無限）"
+  },
+  "sheet": {
+    "import": "開啟 GIF 或精靈圖",
+    "columns": "欄數",
+    "rows": "列數",
+    "gap": "間距 (px)",
+    "count": "影格數（0 為全部）",
+    "help": "匯出 PNG 與 JSON 座標，或匯入精靈圖產生 GIF。",
+    "slice": "請依原圖設定欄列與間距，指定影格數可略過末尾空格。"
+  },
+  "lab": {
+    "stage": "畫布狀態",
+    "before": "繪製前",
+    "display": "顯示時",
+    "after": "處置後",
+    "help": "逐格觀察移動區域，選擇預覽可下載 GIF。gifkit 會保留未指定處置方式的影格。"
+  },
+  "strategy": {
+    "local": "逐格調色盤",
+    "global": "全域調色盤",
+    "hybrid": "兩次混合",
+    "shared": "兩次共用",
+    "error": "色彩誤差",
+    "drift": "閃爍",
+    "help": "色彩誤差為各 RGB 通道相對原圖的平均絕對誤差。閃爍值衡量靜止區域的影格間色差，兩者越低越好。選取預覽即可匯出。"
+  }
+}

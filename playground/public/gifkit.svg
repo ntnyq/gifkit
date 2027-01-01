@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="gifkit">
+  <defs>
+    <linearGradient id="violet" x1="20%" y1="0%" x2="70%" y2="100%">
+      <stop stop-color="#906fff"/>
+      <stop offset="1" stop-color="#5032e1"/>
+    </linearGradient>
+    <linearGradient id="amber" x2="40%" y2="100%">
+      <stop stop-color="#ffce46"/>
+      <stop offset="1" stop-color="#ff9018"/>
+    </linearGradient>
+    <linearGradient id="pink" x2="40%" y2="100%">
+      <stop stop-color="#ff729e"/>
+      <stop offset="1" stop-color="#f0327c"/>
+    </linearGradient>
+    <linearGradient id="cyan" x2="40%" y2="100%">
+      <stop stop-color="#42e5db"/>
+      <stop offset="1" stop-color="#06b6cf"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#violet)" fill-rule="evenodd" d="
+    M54 7V22Q54 26 50 26H40Q27 26 27 39V57Q27 70 40 70H55
+    Q65 70 67 60H46Q42 60 42 56V46Q42 42 46 42H89Q93 42 93 46
+    V56C93 80 80 93 56 93H40C16 93 3 80 3 56V40C3 16 16 3 40 3H50Q54 3 54 7Z
+    M49 46.5Q49 43.8 51.5 45.1L60 49.5Q63 51 60 52.5L51.5 56.9Q49 58.2 49 55.5Z"/>
+  <rect x="60" y="3" width="13.5" height="13.5" rx="3.5" fill="url(#amber)"/>
+  <rect x="60" y="22.5" width="13.5" height="13.5" rx="3.5" fill="url(#pink)"/>
+  <rect x="79.5" y="22.5" width="13.5" height="13.5" rx="3.5" fill="url(#cyan)"/>
+</svg>

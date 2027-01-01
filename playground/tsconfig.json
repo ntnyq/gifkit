@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@ntnyq/gifkit": ["../src/index.ts"],
+      "@ntnyq/gifkit/*": ["../src/*.ts", "../src/*/index.ts"]
+    }
+  },
+  "include": ["src", "tests", "vite.config.ts"]
+}

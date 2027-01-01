@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@/components/ui/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@theme {
+  --breakpoint-subtitle: 351px;
+  --breakpoint-2xs: 380px;
+  --container-stats: 491px;
+  --breakpoint-xs: 520px;
+  --breakpoint-tablet: 821px;
+  --breakpoint-desktop: 1121px;
+}
+
+@theme inline {
+  --default-font-family: "Inter Variable", sans-serif;
+  --text-2xs: 0.6875rem;
+  --spacing-gutter: clamp(18px, 2.5vw, 48px);
+  --max-height-preview: 100cqh;
+  /* Two rows of 16:9 previews, with space for labels and metrics. */
+  --max-width-comparison: max(24rem, calc((100cqh - 8rem) * 16 / 9));
+  --max-width-dithers: max(24rem, calc((100cqh - 5rem) * 16 / 9));
+  --max-height-video: 38vh;
+  --max-height-code: 60vh;
+}
+
+@utility checkerboard-* {
+  background-image: repeating-conic-gradient(
+    currentColor 0 25%,
+    transparent 0 50%
+  );
+  background-size: --spacing(--value(number)) --spacing(--value(number));
+}
+
+@utility image-pixelated {
+  image-rendering: pixelated;
+}
+
+@layer base {
+  * {
+    @apply border-gray-200 dark:border-gray-700;
+  }
+  button:enabled,
+  a,
+  select,
+  [role="switch"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+  button,
+  a,
+  select {
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-indigo-400;
+  }
+  svg {
+    @apply size-4.5 shrink-0 stroke-2;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  @apply animate-none mix-blend-normal;
+}
+
+@supports not (view-transition-name: root) {
+  body,
+  header,
+  aside,
+  section,
+  [data-slot="card"],
+  [data-slot="select-trigger"] {
+    @apply motion-safe:transition-colors motion-safe:duration-280;
+  }
+}
+
+[data-slot] {
+  @apply motion-reduce:animate-none motion-reduce:transition-none;
+}

@@ -1,0 +1,227 @@
+{
+  "header": {
+    "expandSidebar": "사이드바 펼치기",
+    "collapseSidebar": "사이드바 접기",
+    "docs": "문서",
+    "language": "언어",
+    "auto": "브라우저 설정 사용",
+    "dark": "다크 모드로 전환",
+    "light": "라이트 모드로 전환"
+  },
+  "nav": {
+    "examples": "예제",
+    "scenes": "장면",
+    "import": "파일 가져오기",
+    "drop": "이미지나 동영상을 놓으세요"
+  },
+  "mode": {
+    "animation": "애니메이션 제작",
+    "inspector": "GIF 분석",
+    "dithering": "디더링 비교",
+    "optimization": "크기 최적화",
+    "palette": "팔레트 편집",
+    "transparency": "투명도 비교",
+    "video": "동영상을 GIF로 변환",
+    "benchmark": "Worker 성능 테스트",
+    "sequence": "이미지 시퀀스",
+    "editor": "GIF 편집",
+    "sprite": "스프라이트 시트",
+    "disposal": "프레임 처리 비교",
+    "strategy": "팔레트 전략"
+  },
+  "scene": {
+    "sunset": "픽셀 노을",
+    "orbit": "행성 궤도",
+    "waves": "색상 물결"
+  },
+  "view": {
+    "original": "원본",
+    "split": "분할 비교",
+    "composite": "합성 프레임",
+    "patch": "부분 프레임",
+    "compare": "비교",
+    "processing": "처리 중…",
+    "full": "전체 화면",
+    "exit": "전체 화면 종료",
+    "portion": "원본 표시 비율",
+    "failed": "미리보기 불가",
+    "preparing": "미리보기 준비 중…",
+    "previous": "이전 프레임",
+    "next": "다음 프레임",
+    "play": "재생",
+    "pause": "일시 정지",
+    "frame": "프레임",
+    "loop": "반복 재생"
+  },
+  "stats": {
+    "dimensions": "크기",
+    "frames": "프레임 수",
+    "duration": "재생 시간",
+    "size": "파일 크기",
+    "time": "인코딩 시간"
+  },
+  "code": {
+    "view": "코드 보기",
+    "copy": "코드 복사",
+    "copied": "복사됨",
+    "close": "닫기",
+    "example": "TypeScript 예제"
+  },
+  "settings": {
+    "title": "설정",
+    "reset": "설정 초기화",
+    "width": "출력 너비",
+    "fps": "프레임 속도 (fps)",
+    "colors": "최대 색상 수",
+    "dither": "디더링",
+    "none": "없음",
+    "forever": "무한 반복",
+    "optimize": "프레임 최적화",
+    "download": "GIF 다운로드",
+    "export": "프레임 PNG 내보내기"
+  },
+  "inspect": {
+    "title": "프레임 정보",
+    "format": "형식",
+    "loop": "반복 횟수",
+    "infinite": "무한",
+    "once": "한 번",
+    "delay": "지연 시간",
+    "disposal": "처리 방식",
+    "offset": "오프셋",
+    "interlaced": "인터레이스",
+    "yes": "예",
+    "no": "아니요",
+    "palette": "전역 팔레트",
+    "help": "GIF를 가져오거나 기본 장면을 선택해 프레임을 확인하세요."
+  },
+  "alpha": {
+    "threshold": "알파 임계값",
+    "dither": "알파 디더링",
+    "raw": "원본 RGB 사용",
+    "matte": "매트 색상",
+    "background": "미리보기 배경",
+    "checker": "체커보드",
+    "white": "흰색",
+    "black": "검은색",
+    "violet": "보라색",
+    "help": "투명 PNG 또는 WebP의 가장자리를 확인하세요. 미리보기 배경은 GIF에 포함되지 않습니다."
+  },
+  "opt": {
+    "full": "전체 프레임",
+    "output": "출력 크기",
+    "saved": "{value}% 절약",
+    "area": "프레임 영역"
+  },
+  "palette": {
+    "zoom": "비교 배율",
+    "compare": "내보낼 미리보기를 선택하세요. 직접 이미지를 가져와 비교할 수도 있습니다.",
+    "auto": "자동",
+    "mono": "흑백",
+    "color": "색상 {n}",
+    "help": "색상 견본을 클릭해 편집하거나 이미지를 가져와 팔레트를 추출하세요."
+  },
+  "video": {
+    "source": "원본 동영상",
+    "choose": "동영상 선택",
+    "start": "시작",
+    "end": "종료",
+    "playhead": "현재 재생 위치 사용",
+    "generate": "GIF 생성",
+    "encoding": "인코딩 중…",
+    "frames": "{n} 프레임"
+  },
+  "bench": {
+    "run": "테스트 실행",
+    "workers": "워커 {n}개",
+    "cancel": "취소",
+    "cancelled": "취소됨",
+    "complete": "완료",
+    "main": "메인 스레드",
+    "single": "단일 워커",
+    "parallel": "병렬 워커",
+    "twoPass": "2패스",
+    "streaming": "스트리밍",
+    "method": "방식",
+    "time": "소요 시간",
+    "rate": "프레임/초",
+    "gap": "최대 화면 갱신 간격",
+    "info": "같은 프레임으로 각 방식을 한 번씩 측정하며 워커 시작과 전송 시간을 포함합니다. 2패스는 차분 프레임을 사용하고 스트리밍은 바이트 수만 셉니다. 최대 화면 갱신 간격은 브라우저 애니메이션 콜백 사이의 가장 긴 시간입니다.",
+    "failed": "테스트에 실패했습니다. 워커 수나 화면 크기를 줄이세요."
+  },
+  "error": {
+    "unsupported": "MP4 또는 WebM 파일을 사용하세요.",
+    "duration": "길이를 확인할 수 있는 동영상을 선택하세요.",
+    "end": "종료 시간이 동영상 길이를 초과합니다.",
+    "range": "종료 시간을 시작보다 최소 0.01초 뒤로 설정하세요.",
+    "limit": "크기나 프레임 수를 줄이세요. GIF는 최대 500프레임, 프레임당 400만 픽셀, 총 1,600만 픽셀까지 처리할 수 있습니다.",
+    "timeout": "동영상 탐색 시간이 초과되었습니다. 다른 구간을 선택하세요.",
+    "file": "20 MiB 미만의 이미지를 선택하세요.",
+    "encode": "처리하지 못했습니다. 파일 형식과 크기를 확인하세요.",
+    "gif": "1~500프레임, 프레임당 400만 픽셀 이하, 총 1,600만 픽셀 이하의 GIF를 선택하세요.",
+    "grid": "행과 열 및 간격을 확인하세요. 셀의 크기는 정수여야 합니다.",
+    "trim": "유효한 프레임 범위를 선택하세요."
+  },
+  "disposal": {
+    "keep": "유지",
+    "restore-background": "배경 복원",
+    "restore-previous": "이전 상태 복원",
+    "unspecified": "지정 안 함"
+  },
+  "group": {
+    "create": "만들기",
+    "edit": "편집",
+    "inspect": "분석",
+    "color": "색상",
+    "encoding": "인코딩"
+  },
+  "edit": {
+    "share": "설정 링크 복사",
+    "copied": "링크 복사됨",
+    "add": "이미지 추가",
+    "gif": "GIF 열기",
+    "left": "왼쪽으로",
+    "right": "오른쪽으로",
+    "duplicate": "프레임 복제",
+    "delete": "프레임 삭제",
+    "all": "모든 프레임에 적용",
+    "first": "시작 프레임",
+    "last": "마지막 프레임",
+    "fit": "이미지 맞춤",
+    "cover": "잘라서 채우기",
+    "contain": "전체 표시",
+    "stretch": "늘이기",
+    "scale": "출력 배율",
+    "direction": "재생 순서",
+    "forward": "정방향",
+    "reverse": "역방향",
+    "pingpong": "왕복",
+    "speed": "재생 속도",
+    "cycles": "반복 횟수 (0은 무한)"
+  },
+  "sheet": {
+    "import": "GIF 또는 시트 열기",
+    "columns": "열 수",
+    "rows": "행 수",
+    "gap": "간격 (px)",
+    "count": "프레임 수 (0은 전체)",
+    "help": "PNG와 JSON 좌표를 내보내거나 시트를 열어 GIF를 만드세요.",
+    "slice": "원본 격자에 맞추세요. 프레임 수를 지정해 빈 칸을 제외할 수 있습니다."
+  },
+  "lab": {
+    "stage": "캔버스 상태",
+    "before": "그리기 전",
+    "display": "표시 중",
+    "after": "처리 후",
+    "help": "한 프레임씩 확인하고 저장할 GIF를 선택하세요. gifkit은 처리 방식이 지정되지 않으면 프레임을 유지합니다."
+  },
+  "strategy": {
+    "local": "개별 팔레트",
+    "global": "전역 팔레트",
+    "hybrid": "2패스 혼합",
+    "shared": "2패스 공유",
+    "error": "색상 오차",
+    "drift": "깜박임",
+    "help": "색상 오차는 원본과의 RGB 평균 절대 오차입니다. 깜박임은 정지 영역의 프레임 간 색상 변화입니다. 두 값 모두 낮을수록 좋습니다. 내보낼 이미지를 선택하세요."
+  }
+}

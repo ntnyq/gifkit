@@ -1,4 +1,5 @@
 {
+  "exclude": ["playground", "node_modules", "dist"],
   "extends": "@ntnyq/tsconfig/strict.json",
   "compilerOptions": {
     "target": "ESNext",
@@ -7,11 +8,11 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
+      "@/*": ["./playground/src/*"],
       "@ntnyq/gifkit": ["./src/index.ts"],
       "@ntnyq/gifkit/*": ["./src/*.ts", "./src/*/index.ts"]
     },
-    "types": ["node"],
-    "esModuleInterop": true,
+    "types": ["node", "./playground/src/types/vue.d.ts"],
     "skipLibCheck": true
   }
 }

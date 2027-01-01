@@ -1,0 +1,227 @@
+{
+  "header": {
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "docs": "Docs",
+    "language": "Language",
+    "auto": "Follow browser",
+    "dark": "Switch to dark mode",
+    "light": "Switch to light mode"
+  },
+  "nav": {
+    "examples": "Examples",
+    "scenes": "Scenes",
+    "import": "Import file",
+    "drop": "Drop an image or video here"
+  },
+  "mode": {
+    "animation": "Animation Studio",
+    "inspector": "GIF Inspector",
+    "dithering": "Dithering Lab",
+    "optimization": "Optimization Lab",
+    "palette": "Palette Studio",
+    "transparency": "Transparency Lab",
+    "video": "Video to GIF",
+    "benchmark": "Worker Benchmark",
+    "sequence": "Image Sequence",
+    "editor": "GIF Editor",
+    "sprite": "Sprite Sheet",
+    "disposal": "Disposal Lab",
+    "strategy": "Palette Strategy"
+  },
+  "scene": {
+    "sunset": "Pixel Sunset",
+    "orbit": "Orbit",
+    "waves": "Color Waves"
+  },
+  "view": {
+    "original": "Original",
+    "split": "Split",
+    "composite": "Composite",
+    "patch": "Patch",
+    "compare": "Compare",
+    "processing": "Processing…",
+    "full": "Fullscreen",
+    "exit": "Exit fullscreen",
+    "portion": "Original image portion",
+    "failed": "Preview unavailable",
+    "preparing": "Preparing preview…",
+    "previous": "Previous frame",
+    "next": "Next frame",
+    "play": "Play",
+    "pause": "Pause",
+    "frame": "Frame",
+    "loop": "Loop playback"
+  },
+  "stats": {
+    "dimensions": "Dimensions",
+    "frames": "Frames",
+    "duration": "Duration",
+    "size": "File size",
+    "time": "Encode time"
+  },
+  "code": {
+    "view": "View code",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "close": "Close",
+    "example": "TypeScript example"
+  },
+  "settings": {
+    "title": "Settings",
+    "reset": "Reset settings",
+    "width": "Output width",
+    "fps": "Frame rate (fps)",
+    "colors": "Max colors",
+    "dither": "Dithering",
+    "none": "None",
+    "forever": "Loop forever",
+    "optimize": "Optimize frames",
+    "download": "Download GIF",
+    "export": "Export frame PNG"
+  },
+  "inspect": {
+    "title": "Frame details",
+    "format": "Format",
+    "loop": "Loop",
+    "infinite": "Infinite",
+    "once": "Once",
+    "delay": "Delay",
+    "disposal": "Disposal",
+    "offset": "Offset",
+    "interlaced": "Interlaced",
+    "yes": "Yes",
+    "no": "No",
+    "palette": "Global palette",
+    "help": "Import a GIF to inspect its frames, or choose a built-in scene."
+  },
+  "alpha": {
+    "threshold": "Alpha threshold",
+    "dither": "Alpha dithering",
+    "raw": "Use RGB as supplied",
+    "matte": "Matte color",
+    "background": "Preview background",
+    "checker": "Checkerboard",
+    "white": "White",
+    "black": "Black",
+    "violet": "Violet",
+    "help": "Import a transparent PNG or WebP to test its edges. The preview background stays out of the GIF."
+  },
+  "opt": {
+    "full": "Full frames",
+    "output": "Output",
+    "saved": "{value}% saved",
+    "area": "Frame area"
+  },
+  "palette": {
+    "zoom": "Comparison zoom",
+    "compare": "Select a preview to export it. Import an image to compare your own colors.",
+    "auto": "Auto",
+    "mono": "Mono",
+    "color": "Color {n}",
+    "help": "Click a swatch to edit its color. Import an image to extract a new palette."
+  },
+  "video": {
+    "source": "Source video",
+    "choose": "Choose video",
+    "start": "Start",
+    "end": "End",
+    "playhead": "Use playhead",
+    "generate": "Generate GIF",
+    "encoding": "Encoding…",
+    "frames": "{n} frames"
+  },
+  "bench": {
+    "run": "Run benchmark",
+    "workers": "{n} workers",
+    "cancel": "Cancel",
+    "cancelled": "Cancelled",
+    "complete": "Complete",
+    "main": "Main thread",
+    "single": "Single worker",
+    "parallel": "Parallel workers",
+    "twoPass": "Two-pass",
+    "streaming": "Streaming",
+    "method": "Method",
+    "time": "Time",
+    "rate": "Frames/s",
+    "gap": "Max UI gap",
+    "info": "Each method runs once on the same frames. Timings include worker startup and data transfer. Two-pass uses delta frames. Streaming counts bytes without storing the output. Max UI gap measures the longest interval between browser animation frames.",
+    "failed": "Benchmark failed. Try fewer workers or smaller frames."
+  },
+  "error": {
+    "unsupported": "Unsupported video. Try an MP4 or WebM file.",
+    "duration": "Choose a video with a known duration.",
+    "end": "End exceeds video duration.",
+    "range": "Set the end at least 0.01 seconds after the start.",
+    "limit": "Reduce the dimensions or frame count. The playground allows up to 500 frames, 4 million pixels per frame and 16 million pixels in total.",
+    "timeout": "Video seek timed out. Try another clip.",
+    "file": "Choose an image under 20 MiB.",
+    "encode": "Could not process this file. Check its format and dimensions.",
+    "gif": "Choose a GIF with 1–500 frames, up to 4 million pixels per frame and 16 million pixels in total.",
+    "grid": "Check the grid and gap. Each cell must have whole pixel dimensions.",
+    "trim": "Select a valid range within the timeline."
+  },
+  "disposal": {
+    "keep": "Keep",
+    "restore-background": "Restore background",
+    "restore-previous": "Restore previous",
+    "unspecified": "Unspecified"
+  },
+  "group": {
+    "create": "Create",
+    "edit": "Edit",
+    "inspect": "Inspect",
+    "color": "Color",
+    "encoding": "Encoding"
+  },
+  "edit": {
+    "share": "Copy settings link",
+    "copied": "Link copied",
+    "add": "Add images",
+    "gif": "Open GIF",
+    "left": "Move left",
+    "right": "Move right",
+    "duplicate": "Duplicate frame",
+    "delete": "Delete frame",
+    "all": "Apply delay to all",
+    "first": "First frame",
+    "last": "Last frame",
+    "fit": "Image fitting",
+    "cover": "Crop to fill",
+    "contain": "Fit inside",
+    "stretch": "Stretch",
+    "scale": "Output scale",
+    "direction": "Playback order",
+    "forward": "Forward",
+    "reverse": "Reverse",
+    "pingpong": "Ping-pong",
+    "speed": "Playback speed",
+    "cycles": "Repeats (0 = infinite)"
+  },
+  "sheet": {
+    "import": "Open GIF or sheet",
+    "columns": "Columns",
+    "rows": "Rows",
+    "gap": "Gap (px)",
+    "count": "Frames (0 = all)",
+    "help": "Export the frames as a PNG and JSON coordinates, or open a sprite sheet to create a GIF.",
+    "slice": "Match the grid to the image. Set the frame count to skip empty cells at the end."
+  },
+  "lab": {
+    "stage": "Canvas stage",
+    "before": "Before drawing",
+    "display": "Displayed frame",
+    "after": "After disposal",
+    "help": "Step through the moving patch. Select a preview to download its GIF. Unspecified and Keep behave alike in gifkit."
+  },
+  "strategy": {
+    "local": "Local",
+    "global": "Global",
+    "hybrid": "Hybrid",
+    "shared": "Shared",
+    "error": "RGB error",
+    "drift": "Flicker",
+    "help": "RGB error is the mean absolute channel difference from the source. Flicker measures RGB changes where the source stayed still. Lower is better. Select a preview to export."
+  }
+}

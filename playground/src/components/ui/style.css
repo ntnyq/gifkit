@@ -1,0 +1,117 @@
+/* Reka UI state and placement */
+@custom-variant state-open (&[data-state="open"]);
+@custom-variant state-closed (&[data-state="closed"]);
+@custom-variant state-checked (&[data-state="checked"]);
+@custom-variant state-unchecked (&[data-state="unchecked"]);
+@custom-variant state-active (&[data-state="active"]);
+@custom-variant state-selected (&[data-state="selected"]);
+@custom-variant state-on (&[data-state="on"]);
+
+@custom-variant horizontal (&[data-orientation="horizontal"]);
+@custom-variant vertical (&[data-orientation="vertical"]);
+@custom-variant side-top (&[data-side="top"]);
+@custom-variant side-right (&[data-side="right"]);
+@custom-variant side-bottom (&[data-side="bottom"]);
+@custom-variant side-left (&[data-side="left"]);
+
+/* Component options */
+@custom-variant size-default (&[data-size="default"]);
+@custom-variant size-sm (&[data-size="sm"]);
+@custom-variant variant-outline (&[data-variant="outline"]);
+@custom-variant spacing-zero (&[data-spacing="0"]);
+@custom-variant is-disabled (&[data-disabled="true"]);
+@custom-variant is-invalid (&[data-invalid="true"]);
+@custom-variant has-disabled-select (&:has(select:disabled));
+
+/* Icons and slots */
+@custom-variant icon (& svg);
+@custom-variant child-icon (& > svg);
+@custom-variant has-icon (&:has(> svg));
+@custom-variant unsized-icon (& svg:not([class*="size-"]));
+@custom-variant uncolored-icon (& svg:not([class*="text-"]));
+@custom-variant as-link (&:is(a));
+@custom-variant child-link (& > a);
+@custom-variant alert-description (& > [data-slot="alert-description"]);
+@custom-variant select-value (& > [data-slot="select-value"]);
+@custom-variant table-row (& tr);
+@custom-variant paragraph (& p);
+@custom-variant has-field (&:has(> [data-slot="field"]));
+@custom-variant child-field (& > [data-slot="field"]);
+@custom-variant after-legend ([data-variant="legend"] + &);
+
+@theme inline {
+  --max-height-select: var(--reka-select-content-available-height);
+}
+
+/* Motion shared by dialogs, menus and tooltips */
+@utility popup-enter {
+  @apply animate-in fade-in-0 zoom-in-95;
+}
+
+@utility popup-exit {
+  @apply animate-out fade-out-0 zoom-out-95;
+}
+
+@utility popup-slide {
+  @apply side-top:slide-in-from-bottom-2 side-right:slide-in-from-left-2 side-bottom:slide-in-from-top-2 side-left:slide-in-from-right-2;
+}
+
+@utility dropdown-position {
+  max-height: var(--reka-dropdown-menu-content-available-height);
+  transform-origin: var(--reka-dropdown-menu-content-transform-origin);
+}
+
+@utility select-viewport {
+  min-width: var(--reka-select-trigger-width);
+}
+
+@utility select-item-content {
+  & > span:last-child {
+    @apply flex items-center gap-2;
+  }
+}
+
+@utility button-group-controls {
+  & > input {
+    @apply flex-1;
+  }
+  & > [data-slot="select-trigger"]:not([class*="w-"]) {
+    @apply w-fit;
+  }
+  &:has(select[aria-hidden="true"]:last-child)
+    > [data-slot="select-trigger"]:last-of-type {
+    @apply rounded-r-md;
+  }
+  &:has(> [data-slot="button-group"]) {
+    @apply gap-2;
+  }
+}
+
+@utility field-column {
+  @apply flex-col *:w-full;
+  & > .sr-only {
+    @apply w-auto;
+  }
+}
+
+@utility field-row {
+  @apply flex-row items-center;
+  & > [data-slot="field-label"] {
+    @apply flex-auto;
+  }
+  &:has(> [data-slot="field-content"]) {
+    @apply items-start;
+    & > :is([role="checkbox"], [role="radio"]) {
+      @apply mt-px;
+    }
+  }
+}
+
+@utility table-checkbox {
+  &:has([role="checkbox"]) {
+    @apply pr-0;
+  }
+  & > [role="checkbox"] {
+    @apply translate-y-0.5;
+  }
+}

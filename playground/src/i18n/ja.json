@@ -1,0 +1,227 @@
+{
+  "header": {
+    "expandSidebar": "サイドバーを展開",
+    "collapseSidebar": "サイドバーを折りたたむ",
+    "docs": "ドキュメント",
+    "language": "言語",
+    "auto": "ブラウザーに合わせる",
+    "dark": "ダークモードに切り替え",
+    "light": "ライトモードに切り替え"
+  },
+  "nav": {
+    "examples": "サンプル",
+    "scenes": "シーン",
+    "import": "ファイルを読み込む",
+    "drop": "画像や動画をドロップ"
+  },
+  "mode": {
+    "animation": "アニメーション作成",
+    "inspector": "GIF 解析",
+    "dithering": "ディザリング比較",
+    "optimization": "ファイルサイズ最適化",
+    "palette": "パレット編集",
+    "transparency": "透明度の比較",
+    "video": "動画を GIF に変換",
+    "benchmark": "Worker 性能テスト",
+    "sequence": "連番画像",
+    "editor": "GIF 編集",
+    "sprite": "スプライトシート",
+    "disposal": "フレーム処理の比較",
+    "strategy": "パレット方式"
+  },
+  "scene": {
+    "sunset": "ピクセルの夕暮れ",
+    "orbit": "星の軌道",
+    "waves": "色の波"
+  },
+  "view": {
+    "original": "元画像",
+    "split": "分割比較",
+    "composite": "合成フレーム",
+    "patch": "差分フレーム",
+    "compare": "比較",
+    "processing": "処理中…",
+    "full": "全画面",
+    "exit": "全画面を終了",
+    "portion": "元画像の表示割合",
+    "failed": "プレビューできません",
+    "preparing": "プレビューを準備中…",
+    "previous": "前のフレーム",
+    "next": "次のフレーム",
+    "play": "再生",
+    "pause": "一時停止",
+    "frame": "フレーム",
+    "loop": "ループ再生"
+  },
+  "stats": {
+    "dimensions": "サイズ",
+    "frames": "フレーム数",
+    "duration": "再生時間",
+    "size": "ファイル容量",
+    "time": "処理時間"
+  },
+  "code": {
+    "view": "コードを表示",
+    "copy": "コードをコピー",
+    "copied": "コピーしました",
+    "close": "閉じる",
+    "example": "TypeScript の例"
+  },
+  "settings": {
+    "title": "設定",
+    "reset": "設定をリセット",
+    "width": "出力幅",
+    "fps": "フレームレート (fps)",
+    "colors": "最大色数",
+    "dither": "ディザリング",
+    "none": "なし",
+    "forever": "無限ループ",
+    "optimize": "フレーム最適化",
+    "download": "GIF をダウンロード",
+    "export": "PNG で書き出す"
+  },
+  "inspect": {
+    "title": "フレーム詳細",
+    "format": "形式",
+    "loop": "ループ回数",
+    "infinite": "無限",
+    "once": "1 回",
+    "delay": "表示時間",
+    "disposal": "破棄方法",
+    "offset": "オフセット",
+    "interlaced": "インターレース",
+    "yes": "はい",
+    "no": "いいえ",
+    "palette": "共通パレット",
+    "help": "GIF を読み込むか、内蔵シーンを選んでフレームを確認できます。"
+  },
+  "alpha": {
+    "threshold": "アルファしきい値",
+    "dither": "アルファディザリング",
+    "raw": "元の RGB を使用",
+    "matte": "マットカラー",
+    "background": "プレビュー背景",
+    "checker": "市松模様",
+    "white": "白",
+    "black": "黒",
+    "violet": "紫",
+    "help": "透明な PNG や WebP で輪郭を確認できます。プレビュー背景は GIF に含まれません。"
+  },
+  "opt": {
+    "full": "全フレーム",
+    "output": "出力容量",
+    "saved": "{value}% 削減",
+    "area": "フレーム領域"
+  },
+  "palette": {
+    "zoom": "比較倍率",
+    "compare": "書き出す画像を選択してください。画像を読み込んで比較することもできます。",
+    "auto": "自動",
+    "mono": "白黒",
+    "color": "色 {n}",
+    "help": "色をクリックして編集できます。画像からパレットを抽出できます。"
+  },
+  "video": {
+    "source": "元の動画",
+    "choose": "動画を選択",
+    "start": "開始",
+    "end": "終了",
+    "playhead": "再生位置を使用",
+    "generate": "GIF を作成",
+    "encoding": "エンコード中…",
+    "frames": "{n} フレーム"
+  },
+  "bench": {
+    "run": "テスト開始",
+    "workers": "Worker {n} 個",
+    "cancel": "キャンセル",
+    "cancelled": "キャンセル済み",
+    "complete": "完了",
+    "main": "メインスレッド",
+    "single": "単一 Worker",
+    "parallel": "並列 Worker",
+    "twoPass": "2 パス",
+    "streaming": "ストリーミング",
+    "method": "方式",
+    "time": "処理時間",
+    "rate": "フレーム/秒",
+    "gap": "最大描画間隔",
+    "info": "同じフレームで各方式を 1 回計測します。Worker の起動と転送を含みます。2 パスでは差分を使い、ストリーミングではバイト数のみ集計します。最大描画間隔はブラウザーのアニメーションコールバック間の最大時間です。",
+    "failed": "テストに失敗しました。Worker 数やサイズを減らしてください。"
+  },
+  "error": {
+    "unsupported": "MP4 または WebM の動画をお試しください。",
+    "duration": "長さを取得できる動画を選択してください。",
+    "end": "終了位置が動画の長さを超えています。",
+    "range": "終了は開始より 0.01 秒以上後に設定してください。",
+    "limit": "サイズまたはフレーム数を減らしてください。GIF の上限は 500 フレーム、1 フレームあたり 400 万画素、合計 1600 万画素です。",
+    "timeout": "動画のシークがタイムアウトしました。別の区間をお試しください。",
+    "file": "20 MiB 未満の画像を選択してください。",
+    "encode": "処理できません。形式とサイズを確認してください。",
+    "gif": "1～500 フレーム、1 フレームあたり 400 万画素以下、合計 1600 万画素以下の GIF を選択してください。",
+    "grid": "行列数と間隔を確認してください。各セルの寸法は整数で指定します。",
+    "trim": "範囲内でフレームを選択してください。"
+  },
+  "disposal": {
+    "keep": "保持",
+    "restore-background": "背景に戻す",
+    "restore-previous": "直前に戻す",
+    "unspecified": "未指定"
+  },
+  "group": {
+    "create": "作成",
+    "edit": "編集",
+    "inspect": "解析",
+    "color": "カラー",
+    "encoding": "エンコード"
+  },
+  "edit": {
+    "share": "設定リンクをコピー",
+    "copied": "リンクをコピーしました",
+    "add": "画像を追加",
+    "gif": "GIF を開く",
+    "left": "左へ移動",
+    "right": "右へ移動",
+    "duplicate": "フレームを複製",
+    "delete": "フレームを削除",
+    "all": "全フレームに適用",
+    "first": "開始フレーム",
+    "last": "終了フレーム",
+    "fit": "画像の配置",
+    "cover": "切り抜いて埋める",
+    "contain": "全体を表示",
+    "stretch": "引き伸ばす",
+    "scale": "出力倍率",
+    "direction": "再生順序",
+    "forward": "順再生",
+    "reverse": "逆再生",
+    "pingpong": "往復",
+    "speed": "再生速度",
+    "cycles": "繰り返し（0 は無限）"
+  },
+  "sheet": {
+    "import": "GIF・シートを開く",
+    "columns": "列数",
+    "rows": "行数",
+    "gap": "間隔 (px)",
+    "count": "フレーム数（0 はすべて）",
+    "help": "PNG と JSON 座標を保存するか、シートから GIF を作成できます。",
+    "slice": "元画像の配置に合わせてください。フレーム数で末尾の空白を除けます。"
+  },
+  "lab": {
+    "stage": "キャンバスの状態",
+    "before": "描画前",
+    "display": "表示中",
+    "after": "処理後",
+    "help": "コマ送りで差分を確認し、保存する GIF を選択します。gifkit は未指定の場合に画像を保持します。"
+  },
+  "strategy": {
+    "local": "ローカル",
+    "global": "グローバル",
+    "hybrid": "2 パス混合",
+    "shared": "2 パス共有",
+    "error": "色誤差",
+    "drift": "ちらつき",
+    "help": "色誤差は元画像との RGB 平均絶対誤差です。ちらつきは静止領域の色の変化です。どちらも小さいほど良好です。保存する画像を選んでください。"
+  }
+}

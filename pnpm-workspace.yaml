@@ -2,3 +2,10 @@ minimumReleaseAge: 0
 ignoreWorkspaceRootCheck: true
 shellEmulator: true
 pmOnFail: warn
+
+packages:
+  - playground
+
+# Keep the core declaration build independent of the playground's Vue compiler.
+overrides:
+  'rolldown-plugin-dts>vue-tsc': '-'

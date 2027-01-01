@@ -23,6 +23,8 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run typecheck
+      - run: pnpm run playground:typecheck
+      - run: pnpm run playground:build
 
   test:
     runs-on: ${{ matrix.os }}

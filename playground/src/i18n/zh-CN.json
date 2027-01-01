@@ -1,0 +1,227 @@
+{
+  "header": {
+    "expandSidebar": "展开侧边栏",
+    "collapseSidebar": "折叠侧边栏",
+    "docs": "文档",
+    "language": "语言",
+    "auto": "跟随浏览器",
+    "dark": "切换到深色模式",
+    "light": "切换到浅色模式"
+  },
+  "nav": {
+    "examples": "示例",
+    "scenes": "场景",
+    "import": "导入文件",
+    "drop": "可拖入图片或视频"
+  },
+  "mode": {
+    "animation": "动画制作",
+    "inspector": "GIF 解析",
+    "dithering": "抖动实验",
+    "optimization": "体积优化",
+    "palette": "调色板编辑",
+    "transparency": "透明度实验",
+    "video": "视频转 GIF",
+    "benchmark": "Worker 性能测试",
+    "sequence": "图片序列",
+    "editor": "GIF 编辑",
+    "sprite": "精灵图",
+    "disposal": "帧处置实验",
+    "strategy": "调色板策略"
+  },
+  "scene": {
+    "sunset": "像素日落",
+    "orbit": "星体轨道",
+    "waves": "彩色波浪"
+  },
+  "view": {
+    "original": "原图",
+    "split": "分屏对比",
+    "composite": "合成帧",
+    "patch": "局部帧",
+    "compare": "对比",
+    "processing": "处理中…",
+    "full": "全屏",
+    "exit": "退出全屏",
+    "portion": "原图显示比例",
+    "failed": "预览不可用",
+    "preparing": "正在生成预览…",
+    "previous": "上一帧",
+    "next": "下一帧",
+    "play": "播放",
+    "pause": "暂停",
+    "frame": "帧",
+    "loop": "循环播放"
+  },
+  "stats": {
+    "dimensions": "尺寸",
+    "frames": "帧数",
+    "duration": "时长",
+    "size": "文件大小",
+    "time": "编码耗时"
+  },
+  "code": {
+    "view": "查看代码",
+    "copy": "复制代码",
+    "copied": "已复制",
+    "close": "关闭",
+    "example": "TypeScript 示例"
+  },
+  "settings": {
+    "title": "设置",
+    "reset": "重置设置",
+    "width": "输出宽度",
+    "fps": "帧率 (fps)",
+    "colors": "最大颜色数",
+    "dither": "颜色抖动",
+    "none": "无",
+    "forever": "无限循环",
+    "optimize": "优化帧",
+    "download": "下载 GIF",
+    "export": "导出当前帧 PNG"
+  },
+  "inspect": {
+    "title": "帧详情",
+    "format": "格式",
+    "loop": "循环次数",
+    "infinite": "无限",
+    "once": "仅一次",
+    "delay": "帧延迟",
+    "disposal": "处置方式",
+    "offset": "偏移量",
+    "interlaced": "隔行扫描",
+    "yes": "是",
+    "no": "否",
+    "palette": "全局调色板",
+    "help": "导入 GIF 查看每一帧，或选择内置场景。"
+  },
+  "alpha": {
+    "threshold": "透明度阈值",
+    "dither": "透明度抖动",
+    "raw": "保留原始 RGB",
+    "matte": "混合底色",
+    "background": "预览背景",
+    "checker": "棋盘格",
+    "white": "白色",
+    "black": "黑色",
+    "violet": "紫色",
+    "help": "导入透明 PNG 或 WebP 检查边缘。预览背景不会写入 GIF。"
+  },
+  "opt": {
+    "full": "完整帧",
+    "output": "输出大小",
+    "saved": "节省 {value}%",
+    "area": "帧区域"
+  },
+  "palette": {
+    "zoom": "对比缩放",
+    "compare": "选择要导出的预览图，也可以导入自己的图片对比。",
+    "auto": "自动",
+    "mono": "黑白",
+    "color": "颜色 {n}",
+    "help": "点击色块修改颜色，导入图片可以提取新的调色板。"
+  },
+  "video": {
+    "source": "源视频",
+    "choose": "选择视频",
+    "start": "开始",
+    "end": "结束",
+    "playhead": "使用当前播放位置",
+    "generate": "生成 GIF",
+    "encoding": "编码中…",
+    "frames": "{n} 帧"
+  },
+  "bench": {
+    "run": "运行测试",
+    "workers": "{n} 个 Worker",
+    "cancel": "取消",
+    "cancelled": "已取消",
+    "complete": "测试完成",
+    "main": "主线程",
+    "single": "单 Worker",
+    "parallel": "并行 Worker",
+    "twoPass": "两遍编码",
+    "streaming": "流式编码",
+    "method": "方式",
+    "time": "耗时",
+    "rate": "帧/秒",
+    "gap": "最长刷新间隔",
+    "info": "每种方式使用相同的帧测试一次，计时包含 Worker 启动和数据传输。两遍编码使用差分帧，流式编码只统计字节数。最长刷新间隔指浏览器相邻两次动画回调的最大时间差。",
+    "failed": "测试失败，请减少 Worker 数量或缩小画面。"
+  },
+  "error": {
+    "unsupported": "无法解码视频，请尝试 MP4 或 WebM 文件。",
+    "duration": "请选择时长已知的视频。",
+    "end": "结束时间超出视频时长。",
+    "range": "结束时间至少比开始时间晚 0.01 秒。",
+    "limit": "请减小尺寸或减少帧数。GIF 上限为 500 帧，每帧最多 400 万像素，总计最多 1600 万像素。",
+    "timeout": "视频定位超时，请尝试其他片段。",
+    "file": "请选择小于 20 MiB 的图片。",
+    "encode": "处理失败，请检查文件格式和尺寸。",
+    "gif": "请选择 1 至 500 帧、每帧不超过 400 万像素、总计不超过 1600 万像素的 GIF。",
+    "grid": "请检查行列数和间距，每格宽高必须是整数像素。",
+    "trim": "请选择时间轴内的有效帧范围。"
+  },
+  "disposal": {
+    "keep": "保留",
+    "restore-background": "恢复背景",
+    "restore-previous": "恢复上一帧",
+    "unspecified": "未指定"
+  },
+  "group": {
+    "create": "制作",
+    "edit": "编辑",
+    "inspect": "解析",
+    "color": "色彩",
+    "encoding": "编码"
+  },
+  "edit": {
+    "share": "复制设置链接",
+    "copied": "链接已复制",
+    "add": "添加图片",
+    "gif": "打开 GIF",
+    "left": "左移",
+    "right": "右移",
+    "duplicate": "复制帧",
+    "delete": "删除帧",
+    "all": "统一帧延迟",
+    "first": "起始帧",
+    "last": "结束帧",
+    "fit": "图片适配",
+    "cover": "裁剪填充",
+    "contain": "完整显示",
+    "stretch": "拉伸",
+    "scale": "输出缩放",
+    "direction": "播放顺序",
+    "forward": "正序",
+    "reverse": "倒序",
+    "pingpong": "往返",
+    "speed": "播放速度",
+    "cycles": "重复次数（0 为无限）"
+  },
+  "sheet": {
+    "import": "打开 GIF 或精灵图",
+    "columns": "列数",
+    "rows": "行数",
+    "gap": "间距 (px)",
+    "count": "帧数（0 为全部）",
+    "help": "导出 PNG 和 JSON 坐标，或导入精灵图生成 GIF。",
+    "slice": "按原图设置行列和间距，指定帧数可跳过末尾空格。"
+  },
+  "lab": {
+    "stage": "画布状态",
+    "before": "绘制前",
+    "display": "显示时",
+    "after": "处置后",
+    "help": "逐帧观察移动区域，选中预览可下载对应 GIF。gifkit 对未指定处置方式的帧采用保留处理。"
+  },
+  "strategy": {
+    "local": "逐帧调色板",
+    "global": "全局调色板",
+    "hybrid": "两遍混合",
+    "shared": "两遍共享",
+    "error": "颜色误差",
+    "drift": "闪烁",
+    "help": "颜色误差为各 RGB 通道相对原图的平均绝对误差。闪烁值衡量原图静止区域的帧间色差，两者越低越好。选中预览可导出。"
+  }
+}

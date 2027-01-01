@@ -170,7 +170,7 @@ export async function readGifImage(
     canvas.height = height
     const context = canvas.getContext('2d', { willReadFrequently: true })
 
-    if (!context) {
+    if (!context || !('drawImage' in context)) {
       throw new Error(
         'A 2D canvas context is required to read GIF image pixels',
       )
