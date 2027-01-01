@@ -88,7 +88,7 @@ Run `pnpm generate:logo` from the repository root to build gifkit and overwrite
 
 ## 📚 Docs
 
-Read [API documentation](https://github.com/ntnyq/gifkit/blob/v0.2.0/docs/README.md)
+Read [API documentation](https://github.com/ntnyq/gifkit/blob/v0.3.0/docs/README.md)
 
 ## ▶️ Usage
 
@@ -111,13 +111,13 @@ const gif = encodeGif(
 )
 ```
 
-![Red and blue squares swapping left and right in a loop](https://raw.githubusercontent.com/ntnyq/gifkit/v0.2.0/docs/usage-preview.gif)
+![Red and blue squares swapping left and right in a loop](https://raw.githubusercontent.com/ntnyq/gifkit/v0.3.0/docs/usage-preview.gif)
 
 `loop: 0` repeats the animation indefinitely.
 
 ## 🔗 Links
 
-- [Benchmarks and compatibility](https://github.com/ntnyq/gifkit/blob/v0.2.0/benchmarks/README.md)
+- [Benchmarks and compatibility](https://github.com/ntnyq/gifkit/blob/v0.3.0/benchmarks/README.md)
 
 ## 📄 License
 
