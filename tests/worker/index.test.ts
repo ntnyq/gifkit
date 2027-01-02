@@ -42,6 +42,37 @@ it('encodes frames through a Web Worker scope and reports progress', async () =>
   expect(terminate).toHaveBeenCalledTimes(1)
 })
 
+it('preserves frame order and progress when onProgress shifts the input array', async () => {
+  const { scope, worker } = createWebWorkerPair()
+
+  serveGifWorker(scope)
+  const frames = [20, 40, 60].map(red => ({
+    pixels: Uint8Array.of(red, 0, 0, 255),
+  }))
+  const progress: GifWorkerProgress[] = []
+
+  const bytes = await encodeGifInWorker(frames, {
+    ...size,
+    createWorker: () => worker,
+    onProgress(update) {
+      progress.push(update)
+
+      if (update.completedFrames === 1) {
+        frames.shift()
+      }
+    },
+  })
+
+  expect([...decodeGifFrames(bytes)].map(frame => frame.pixels[0])).toEqual([
+    20, 40, 60,
+  ])
+  expect(progress).toEqual([
+    { completedFrames: 1, totalFrames: 3 },
+    { completedFrames: 2, totalFrames: 3 },
+    { completedFrames: 3, totalFrames: 3 },
+  ])
+})
+
 it('writes ordered chunks from a Web Worker', async () => {
   const { scope, worker, terminate } = createWebWorkerPair()
 

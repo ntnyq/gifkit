@@ -88,7 +88,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@ntnyq/linter-rules": "^0.5.0",
+    "@ntnyq/linter-rules": "^0.6.0",
     "@ntnyq/tsconfig": "^3.1.0",
     "@types/node": "^26.6.12",
     "@xmldom/xmldom": "^0.9.12",

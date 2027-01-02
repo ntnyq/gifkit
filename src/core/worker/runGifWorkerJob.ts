@@ -121,13 +121,16 @@ export function createWorkerJobs<Handle>(
       worker: ReturnType<typeof connect>
       reply: Promise<WorkerReply>
     }[] = []
+    const source: GifFrameSource = Array.isArray(frames)
+      ? frames.slice()
+      : frames
     const input =
-      Symbol.asyncIterator in frames
-        ? frames[Symbol.asyncIterator]()
-        : frames[Symbol.iterator]()
+      Symbol.asyncIterator in source
+        ? source[Symbol.asyncIterator]()
+        : source[Symbol.iterator]()
     const nextDelay = createFrameDelay()
     const transferInput = inputOwnership === 'transfer'
-    const totalFrames = Array.isArray(frames) ? frames.length : undefined
+    const totalFrames = Array.isArray(source) ? source.length : undefined
     const controller = new AbortController()
     const jobSignal = controller.signal
     let completedFrames = 0
